@@ -1,0 +1,17 @@
+# American Soldier Tech (AST LLC)
+
+> AST LLC, doing business as American Soldier Tech, is a veteran-owned technology company established in 2026. It provides technology consulting, technology reselling (a TAA-compliant catalog and a general technology catalog, both available to every client) and technology integration for small businesses, nonprofits, K-12 and higher education, and federal, state and local government in the United States. It was founded by Alan Sherbourne, a U.S. Army veteran.
+
+Contact: 1-727-900-1950 · info@americansoldiertech.com
+
+## Services
+
+- [Technology consulting](https://americansoldiertech.com/technology-consulting/): vendor-neutral planning and roadmaps, needs assessments, cloud and infrastructure strategy, project management
+- [TAA-compliant technology reselling](https://americansoldiertech.com/taa-compliant-technology/): hardware, software and solutions from a TAA-compliant catalog or a general catalog
+- [Technology integration](https://americansoldiertech.com/technology-integration/): deployment and configuration, network infrastructure, cloud migration and setup, training and handoff
+- [Government and education](https://americansoldiertech.com/government-and-education/): how AST serves agencies, schools, nonprofits and small businesses
+
+## Other
+
+- [Home and FAQ](https://americansoldiertech.com/)
+- [Shop](https://shop.americansoldiertech.com/): made-to-order apparel for military families, veterans, cadets and IT professionals
