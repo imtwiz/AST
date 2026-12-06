@@ -212,6 +212,118 @@ a,.est,.big:hover,.bar nav a:hover{color:var(--brass-ink)}
 /* contact */
 .quote{border-top-color:var(--brass)}
 footer{background:var(--navy-2);border-top:3px solid var(--brass)}
+/* ===== Motion ===== */
+html,body{overflow-x:clip}
+.progress{position:fixed;top:0;left:0;right:0;height:3px;z-index:30;transform-origin:0 50%;transform:scaleX(0);background:linear-gradient(90deg,var(--steel-blue),var(--garnet) 50%,var(--brass-hi));pointer-events:none}
+.bar{transition:box-shadow .3s,background-color .3s}
+.bar .wrap{transition:height .3s var(--ease)}
+.bar.scrolled{box-shadow:0 10px 30px -18px rgba(8,17,31,.55)}
+.bar.scrolled .wrap{height:56px}
+.bar.scrolled .mark-logo{height:38px}
+.mark-logo{transition:height .3s var(--ease)}
+.bar nav a{position:relative}
+.bar nav a::after{content:"";position:absolute;left:0;right:0;bottom:-6px;height:2px;background:var(--brass);transform:scaleX(0);transform-origin:right;transition:transform .35s var(--ease)}
+.bar nav a:hover::after,.bar nav a.on::after{transform:scaleX(1);transform-origin:left}
+.bar nav a.on{color:var(--navy)}
+
+/* buttons: brass glint */
+.btn{position:relative;overflow:hidden;isolation:isolate}
+.btn::after{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(110deg,transparent 35%,rgba(255,255,255,.6) 50%,transparent 65%);transform:translateX(-120%)}
+.btn:hover::after{transform:translateX(120%);transition:transform .75s var(--ease)}
+.btn-line::after{background:linear-gradient(110deg,transparent 35%,rgba(201,147,46,.35) 50%,transparent 65%)}
+.btn:active{transform:translateY(0) scale(.98)}
+
+/* hero backdrop: drifting grid + light sweep inside the navy panel */
+.hero-fx{position:absolute;right:-8%;top:0;bottom:0;width:46%;transform:skewX(-12deg);transform-origin:top;overflow:hidden;pointer-events:none}
+.hero-fx::before{content:"";position:absolute;inset:-60px;background-image:linear-gradient(rgba(242,205,114,.09) 1px,transparent 1px),linear-gradient(90deg,rgba(242,205,114,.09) 1px,transparent 1px);background-size:46px 46px;-webkit-mask-image:radial-gradient(ellipse at 60% 40%,#000 20%,transparent 75%);mask-image:radial-gradient(ellipse at 60% 40%,#000 20%,transparent 75%)}
+.hero-fx::after{content:"";position:absolute;left:-30%;right:-30%;height:220px;top:-240px;background:linear-gradient(180deg,transparent,rgba(242,205,114,.13) 50%,transparent)}
+.hero-fx i{position:absolute;width:6px;height:6px;border-radius:50%;background:var(--brass-hi);box-shadow:0 0 14px 3px rgba(242,205,114,.55);opacity:0}
+@media (max-width:900px){.hero-fx{display:none}}
+.h1w{display:inline-block;overflow:hidden;vertical-align:top;padding-bottom:.06em;margin-bottom:-.06em}
+.h1w>span{display:inline-block}
+
+/* reveal system */
+[data-r]{transition:opacity .8s var(--ease),transform .8s var(--ease);transition-delay:var(--d,0ms)}
+html.js [data-r]:not(.in){opacity:0;transform:translateY(28px)}
+html.js [data-r="left"]:not(.in){transform:translateX(-28px)}
+html.js [data-r="right"]:not(.in){transform:translateX(36px)}
+html.js [data-r="pop"]:not(.in){transform:scale(.92)}
+
+/* h2 brass rule that draws in */
+section h2.rule::after{content:"";display:block;width:64px;height:4px;margin-top:14px;background:var(--brass-grad);transform-origin:left;transform:scaleX(0);transition:transform .9s var(--ease) .25s}
+section h2.rule.in::after{transform:scaleX(1)}
+.founder h2.rule::after{background:linear-gradient(90deg,var(--brass-hi),var(--brass))}
+
+/* sectors */
+.sector{transition:transform .3s var(--ease)}
+.sector:hover{transform:translateY(-3px)}
+
+/* services: colored top line draws in, cards lift */
+.svc{--c:var(--brass);position:relative;border-top-color:var(--steel-2)!important;transition:transform .35s var(--ease),background-color .35s,box-shadow .35s}
+.svc:nth-child(2){--c:var(--garnet)} .svc:nth-child(3){--c:var(--steel-blue)}
+.svc::before{content:"";position:absolute;left:0;right:0;top:-4px;height:4px;background:var(--c);transform:scaleX(0);transform-origin:left;transition:transform 1s var(--ease) calc(var(--d,0ms) + 200ms)}
+.svc.in::before{transform:scaleX(1)}
+.svc:hover{transform:translateY(-6px);background:#FCFBF8;box-shadow:0 22px 40px -28px rgba(14,27,51,.45)}
+.svc li{transition:padding-left .25s var(--ease),color .25s}
+.svc li:hover{padding-left:26px;color:var(--navy)}
+.svc .num{display:inline-block;transition:transform .35s var(--ease)}
+.svc:hover .num{transform:translateX(4px)}
+
+/* catalogs */
+.cat{transition:transform .35s var(--ease),box-shadow .35s}
+.cat:hover{transform:translateY(-6px) rotate(-.4deg);box-shadow:0 26px 44px -26px rgba(14,27,51,.5)}
+.cat.taa:hover{transform:translateY(-6px) rotate(.4deg)}
+
+/* process: line fills as you scroll */
+.steps li{--c:var(--steel-blue)}
+.steps li:nth-child(2){--c:#5B5F8E} .steps li:nth-child(3){--c:var(--garnet)} .steps li:nth-child(4){--c:#B0662A} .steps li:nth-child(5){--c:var(--brass)}
+html.js .steps h3{border-top-color:var(--steel-2)!important;position:relative}
+html.js .steps h3::after{content:"";position:absolute;left:0;right:0;top:-3px;height:3px;background:var(--c);transform-origin:left;transform:scaleX(var(--f,0))}
+html.js .steps li::before{transition:transform .6s var(--ease),opacity .6s;transform:translateY(calc((1 - var(--on,0)) * 14px));opacity:calc(.25 + var(--on,0) * .75)}
+
+/* founder: slow drifting glow */
+.founder{background-size:160% 160%;animation:drift 22s ease-in-out infinite alternate}
+@keyframes drift{from{background-position:0% 0%}to{background-position:100% 60%}}
+.f-list li{transition:background-color .3s,padding-left .3s var(--ease)}
+.f-list li:hover{background:rgba(242,205,114,.06);padding-left:8px}
+
+/* contact links: underline draws on hover */
+.big{background:linear-gradient(var(--brass),var(--brass)) 0 100%/0 3px no-repeat;transition:background-size .45s var(--ease),color .25s;width:max-content;max-width:100%}
+.big:hover{background-size:100% 3px}
+.quote{transition:transform .35s var(--ease),box-shadow .35s}
+.quote:hover{transform:translateY(-4px);box-shadow:0 22px 40px -28px rgba(14,27,51,.45)}
+
+/* At a glance card tilt */
+.cap.settled{animation:none!important;opacity:1!important;transform:perspective(1000px) rotateX(var(--rx,0deg)) rotateY(var(--ry,0deg));transition:transform .5s var(--ease)}
+.cap dl div{transition:background-color .25s}
+.cap dl div:hover{background:#FAF7EF}
+
+/* logo chevron rises on load */
+@media (prefers-reduced-motion:no-preference){
+  .mark-logo polygon:nth-of-type(2){transform-box:fill-box;animation:chev 1s var(--ease) .3s both}
+  @keyframes chev{from{transform:translateY(60%);opacity:0}to{transform:none;opacity:1}}
+  html.js .hero h1{opacity:1!important;transform:none!important;animation:none!important}
+  html.js .h1w>span{transform:translateY(105%);animation:word .9s var(--ease) forwards;animation-delay:calc(150ms + var(--i) * 90ms)}
+  @keyframes word{to{transform:none}}
+  .hero-fx::before{animation:grid 24s linear infinite}
+  @keyframes grid{to{transform:translate(46px,46px)}}
+  .hero-fx::after{animation:sweep 7s var(--ease) 1.2s infinite}
+  @keyframes sweep{0%{top:-240px}60%,100%{top:110%}}
+  .hero-fx i{animation:blip 5s ease-in-out infinite}
+  @keyframes blip{0%,100%{opacity:0;transform:scale(.4)}20%{opacity:1;transform:scale(1)}45%{opacity:0;transform:scale(1.8)}}
+  html.js .hero::after{background-size:100% 300%;animation:slide 1s var(--ease) .25s forwards,shine 6s linear 1.5s infinite}
+  @keyframes shine{from{background-position:0 0}to{background-position:0 300%}}
+  .hero .ctas .btn-red::after{animation:glint 5s var(--ease) 2.2s infinite}
+  @keyframes glint{0%{transform:translateX(-120%)}18%,100%{transform:translateX(120%)}}
+}
+@media (prefers-reduced-motion:reduce){
+  html.js [data-r]{opacity:1!important;transform:none!important}
+  .founder{animation:none}
+  html.js .steps h3::after{transform:none}
+  html.js .steps li::before{opacity:1;transform:none}
+  section h2.rule::after{transform:none}
+  .svc::before{transform:none}
+}
 </style>
 <meta property="og:image" content="https://americansoldiertech.com/images/og-ast.jpg">
 <meta property="og:image:width" content="1200">
@@ -220,9 +332,10 @@ footer{background:var(--navy-2);border-top:3px solid var(--brass)}
 <meta name="twitter:image" content="https://americansoldiertech.com/images/og-ast.jpg">
 </head>
 <body>
+<div class="progress" aria-hidden="true"></div>
 <header class="bar">
   <div class="wrap">
-    <a class="mark" href="#top" aria-label="AST LLC home"><svg class="mark-logo" xmlns="http://www.w3.org/2000/svg" viewBox="-3 -4 269.2 145.6" role="img" aria-label="AST"><defs><linearGradient id="hcW" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#F2CD72"/><stop offset="0.55" stop-color="#D19A33"/><stop offset="1" stop-color="#9C6A17"/></linearGradient><linearGradient id="hlW" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1B3160"/><stop offset="1" stop-color="#0E1B33"/></linearGradient><clipPath id="hcW"><polygon points="57.0,-60 323.2,-60 323.2,197.6 146.9,197.6"/></clipPath></defs><polygon points="0.00,137.60 48.00,0.00 70.00,0.00 118.00,137.60 84.00,137.60 59.00,65.93 34.00,137.60" fill="url(#hlW)"/><polygon points="16.32,90.81 59.00,60.93 101.68,90.81 111.37,118.59 59.00,81.93 6.63,118.59" fill="url(#hcW)"/><path clip-path="url(#hcW)" d="M93.8 135.6V110.39999999999999Q112.0 111.8 121.6 111.8Q128.2 111.8 131.39999999999998 111.3Q134.6 110.8 136.0 109.0Q137.4 107.6 137.8 105.19999999999999Q138.2 102.79999999999998 138.2 98.19999999999999Q138.2 91.6 137.5 88.8Q136.8 86.0 134.4 84.69999999999999Q132.0 83.39999999999999 126.2 82.39999999999999L108.8 79.19999999999999Q98.8 77.6 95.0 67.89999999999999Q91.2 58.19999999999999 91.2 40.599999999999994Q91.2 22.999999999999986 96.4 13.79999999999999Q101.6 4.599999999999994 110.4 1.4999999999999858Q119.2 -1.6000000000000227 132.8 -1.6000000000000227Q148.0 -1.6000000000000227 165.2 2.0V27.19999999999999Q155.0 25.799999999999983 140.8 25.799999999999983Q134.0 25.799999999999983 130.8 26.19999999999999Q127.6 26.599999999999994 126.0 27.999999999999986Q124.4 29.19999999999999 123.80000000000001 31.79999999999999Q123.2 34.39999999999999 123.2 39.39999999999999Q123.2 44.79999999999998 123.7 47.19999999999999Q124.2 49.599999999999994 125.9 50.69999999999999Q127.6 51.79999999999998 131.6 52.599999999999994L148.0 55.599999999999994Q154.8 56.999999999999986 159.5 59.89999999999999Q164.2 62.8 167.0 70.19999999999999Q170.2 78.6 170.2 93.6Q170.2 113.39999999999999 165.3 123.29999999999998Q160.4 133.2 152.2 136.2Q144.0 139.2 130.6 139.2Q121.2 139.2 111.2 138.2Q101.2 137.2 93.8 135.6Z" fill="url(#hlW)"/><path d="M204.79999999999998 137.6V28.19999999999999H179.79999999999998V0.0H261.6V28.19999999999999H236.79999999999998V137.6Z" fill="url(#hlW)"/></svg><span class="mark-name">American<br>Soldier Tech</span></a>
+    <a class="mark" href="#top" aria-label="AST LLC home"><svg class="mark-logo" xmlns="http://www.w3.org/2000/svg" viewBox="-3 -4 269.2 145.6" role="img" aria-label="AST"><defs><linearGradient id="hgcW" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#F2CD72"/><stop offset="0.55" stop-color="#D19A33"/><stop offset="1" stop-color="#9C6A17"/></linearGradient><linearGradient id="hlW" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1B3160"/><stop offset="1" stop-color="#0E1B33"/></linearGradient><clipPath id="hcW"><polygon points="57.0,-60 323.2,-60 323.2,197.6 146.9,197.6"/></clipPath></defs><polygon points="0.00,137.60 48.00,0.00 70.00,0.00 118.00,137.60 84.00,137.60 59.00,65.93 34.00,137.60" fill="url(#hlW)"/><polygon points="16.32,90.81 59.00,60.93 101.68,90.81 111.37,118.59 59.00,81.93 6.63,118.59" fill="url(#hgcW)"/><path clip-path="url(#hcW)" d="M93.8 135.6V110.39999999999999Q112.0 111.8 121.6 111.8Q128.2 111.8 131.39999999999998 111.3Q134.6 110.8 136.0 109.0Q137.4 107.6 137.8 105.19999999999999Q138.2 102.79999999999998 138.2 98.19999999999999Q138.2 91.6 137.5 88.8Q136.8 86.0 134.4 84.69999999999999Q132.0 83.39999999999999 126.2 82.39999999999999L108.8 79.19999999999999Q98.8 77.6 95.0 67.89999999999999Q91.2 58.19999999999999 91.2 40.599999999999994Q91.2 22.999999999999986 96.4 13.79999999999999Q101.6 4.599999999999994 110.4 1.4999999999999858Q119.2 -1.6000000000000227 132.8 -1.6000000000000227Q148.0 -1.6000000000000227 165.2 2.0V27.19999999999999Q155.0 25.799999999999983 140.8 25.799999999999983Q134.0 25.799999999999983 130.8 26.19999999999999Q127.6 26.599999999999994 126.0 27.999999999999986Q124.4 29.19999999999999 123.80000000000001 31.79999999999999Q123.2 34.39999999999999 123.2 39.39999999999999Q123.2 44.79999999999998 123.7 47.19999999999999Q124.2 49.599999999999994 125.9 50.69999999999999Q127.6 51.79999999999998 131.6 52.599999999999994L148.0 55.599999999999994Q154.8 56.999999999999986 159.5 59.89999999999999Q164.2 62.8 167.0 70.19999999999999Q170.2 78.6 170.2 93.6Q170.2 113.39999999999999 165.3 123.29999999999998Q160.4 133.2 152.2 136.2Q144.0 139.2 130.6 139.2Q121.2 139.2 111.2 138.2Q101.2 137.2 93.8 135.6Z" fill="url(#hlW)"/><path d="M204.79999999999998 137.6V28.19999999999999H179.79999999999998V0.0H261.6V28.19999999999999H236.79999999999998V137.6Z" fill="url(#hlW)"/></svg><span class="mark-name">American<br>Soldier Tech</span></a>
     <nav aria-label="Sections"><a href="#services">Services</a><a href="#catalogs">Catalogs</a><a href="#process">How we work</a><a href="#about">About</a><a href="#contact">Contact</a></nav>
     <a class="btn btn-red" href="#contact">Request a quote</a>
   </div>
@@ -230,6 +343,7 @@ footer{background:var(--navy-2);border-top:3px solid var(--brass)}
 
 <main id="top">
 <section class="hero" aria-labelledby="h1">
+  <div class="hero-fx" aria-hidden="true"></div>
   <div class="wrap">
     <div class="hero-copy">
       <p class="est">VETERAN-OWNED · EST. 2026</p>
@@ -370,5 +484,64 @@ footer{background:var(--navy-2);border-top:3px solid var(--brass)}
   </div>
 </footer>
 <script>document.getElementById('yr').textContent=new Date().getFullYear();</script>
+<script>
+(function(){
+  var rm=window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var bar=document.querySelector('.bar'), prog=document.querySelector('.progress');
+  var steps=document.querySelectorAll('.steps li'), stepsEl=document.querySelector('.steps');
+  var links=[].slice.call(document.querySelectorAll('.bar nav a'));
+  var secs=links.map(function(a){return document.querySelector(a.getAttribute('href'))});
+  function clamp(v){return v<0?0:v>1?1:v}
+  function frame(){
+    var y=window.scrollY, h=document.documentElement.scrollHeight-innerHeight;
+    prog.style.transform='scaleX('+(h>0?y/h:0)+')';
+    bar.classList.toggle('scrolled',y>12);
+    if(stepsEl){var r=stepsEl.getBoundingClientRect(), p=clamp((innerHeight*.9-r.top)/(innerHeight*.55));
+      steps.forEach(function(li,i){var f=rm?1:clamp(p*steps.length-i);li.style.setProperty('--f',f);li.style.setProperty('--on',f>0?1:0)})}
+    var cur=-1; secs.forEach(function(s,i){if(s&&s.getBoundingClientRect().top<innerHeight*.4)cur=i});
+    links.forEach(function(a,i){a.classList.toggle('on',i===cur)});
+    ticking=false;
+  }
+  var ticking=false;
+  addEventListener('scroll',function(){if(!ticking){ticking=true;requestAnimationFrame(frame)}},{passive:true});
+  addEventListener('resize',frame); frame();
+
+  // headline: word-by-word rise
+  var h1=document.querySelector('.hero h1');
+  if(h1&&!rm){var words=h1.textContent.trim().split(/\s+/);h1.setAttribute('aria-label',h1.textContent.trim());
+    h1.innerHTML=words.map(function(w,i){return '<span class="h1w" aria-hidden="true"><span style="--i:'+i+'">'+w+'</span></span>'}).join(' ')}
+
+  // hero blips
+  var fx=document.querySelector('.hero-fx');
+  if(fx&&!rm){for(var i=0;i<7;i++){var d=document.createElement('i');d.style.left=(12+Math.random()*76)+'%';d.style.top=(8+Math.random()*80)+'%';d.style.animationDelay=(Math.random()*5).toFixed(2)+'s';d.style.animationDuration=(4+Math.random()*3).toFixed(2)+'s';fx.appendChild(d)}}
+
+  // reveals
+  function tag(sel,kind,step){document.querySelectorAll(sel).forEach(function(el){
+    var sib=[].slice.call(el.parentNode.children).filter(function(c){return c.matches(sel)});
+    el.setAttribute('data-r',kind||'');el.style.setProperty('--d',(sib.indexOf(el)*(step||90))+'ms')})}
+  document.querySelectorAll('section h2').forEach(function(h){if(!h.closest('.cap'))h.classList.add('rule')});
+  tag('section .wrap > h2, .cat-grid h2, .f-grid h2, .c-grid h2');
+  tag('section .lede, .note');
+  tag('.sector','',110); tag('.sectors .label','left');
+  tag('.svc','',140); tag('.cat','pop',140);
+  tag('.steps li','',90);
+  tag('.f-grid > div','left'); tag('.f-list li','right',70);
+  tag('.big','left',120); tag('.quote','right');
+  var els=document.querySelectorAll('[data-r], h2.rule');
+  if(rm||!('IntersectionObserver' in window)){els.forEach(function(e){e.classList.add('in')})}
+  else{var io=new IntersectionObserver(function(es){es.forEach(function(e){if(e.isIntersecting){e.target.classList.add('in');io.unobserve(e.target)}})},{rootMargin:'0px 0px -8% 0px',threshold:.12});
+    els.forEach(function(e){io.observe(e)})}
+
+  // At a glance: settle, then tilt toward the pointer
+  var cap=document.querySelector('.cap');
+  if(cap&&!rm&&matchMedia('(hover:hover)').matches){
+    var settle=function(){cap.classList.add('settled')};
+    cap.addEventListener('animationend',settle); setTimeout(settle,2200);
+    cap.addEventListener('mousemove',function(e){var r=cap.getBoundingClientRect();
+      cap.style.setProperty('--ry',((e.clientX-r.left)/r.width-.5)*7+'deg');cap.style.setProperty('--rx',-((e.clientY-r.top)/r.height-.5)*6+'deg')});
+    cap.addEventListener('mouseleave',function(){cap.style.setProperty('--rx','0deg');cap.style.setProperty('--ry','0deg')});
+  }
+})();
+</script>
 </body>
 </html>
