@@ -9,6 +9,7 @@
 <link rel="canonical" href="https://americansoldiertech.com/">
 <meta name="theme-color" content="#13294B">
 <link rel="icon" href="images/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="images/apple-touch-icon.png">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="AST LLC | American Soldier Tech">
 <meta property="og:title" content="AST LLC | Veteran-Owned Technology Consulting, Reselling and Integration">
@@ -17,7 +18,7 @@
 <meta name="twitter:card" content="summary">
 <link rel="preload" href="fonts/saira-condensed-latin-800-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="fonts/ibm-plex-sans-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
-<script type="application/ld+json">{"@context":"https://schema.org","@type":"Organization","name":"AST LLC","alternateName":"American Soldier Tech","url":"https://americansoldiertech.com/","foundingDate":"2026","email":"info@americansoldiertech.com","telephone":"+1-727-900-1950","description":"Veteran-owned technology consulting, TAA-compliant and general technology reselling, and technology integration for small businesses, nonprofits, education and government.","knowsAbout":["Technology consulting","Technology reselling","TAA-compliant technology","Technology integration","Cloud solutions","Network infrastructure","Project management"],"areaServed":"United States"}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"Organization","name":"AST LLC","alternateName":"American Soldier Tech","url":"https://americansoldiertech.com/","logo":"https://americansoldiertech.com/images/ast-logo.svg","foundingDate":"2026","email":"info@americansoldiertech.com","telephone":"+1-727-900-1950","description":"Veteran-owned technology consulting, TAA-compliant and general technology reselling, and technology integration for small businesses, nonprofits, education and government.","knowsAbout":["Technology consulting","Technology reselling","TAA-compliant technology","Technology integration","Cloud solutions","Network infrastructure","Project management"],"areaServed":"United States"}</script>
 <style>
 @font-face{font-family:"Saira Condensed";src:url(fonts/saira-condensed-latin-600-normal.woff2) format("woff2");font-weight:600;font-display:swap}
 @font-face{font-family:"Saira Condensed";src:url(fonts/saira-condensed-latin-800-normal.woff2) format("woff2");font-weight:800;font-display:swap}
@@ -45,9 +46,8 @@ section{padding:96px 0}
 .bar{position:sticky;top:0;z-index:20;background:rgba(255,255,255,.94);backdrop-filter:blur(8px);border-bottom:1px solid var(--rule)}
 .bar .wrap{display:flex;align-items:center;gap:28px;height:64px}
 .mark{display:flex;align-items:center;gap:12px;text-decoration:none;color:var(--navy)}
-.mark-ast{font-family:var(--display);font-weight:800;font-size:1.7rem;letter-spacing:.04em;line-height:1;padding:3px 10px 2px;background:var(--navy);color:#fff;clip-path:polygon(8px 0,100% 0,calc(100% - 8px) 100%,0 100%)}
-.mark-ast b{color:#FF4D63;font-weight:800}
-.mark-name{font-family:var(--display);font-weight:600;font-size:1.05rem;letter-spacing:.06em;text-transform:uppercase;line-height:1.05}
+.mark-logo{height:38px;width:auto;display:block}
+.mark-name{border-left:2px solid var(--red);padding-left:12px;font-family:var(--display);font-weight:600;font-size:1.05rem;letter-spacing:.06em;text-transform:uppercase;line-height:1.05}
 .bar nav{display:flex;gap:24px;margin-left:auto;overflow-x:auto;scrollbar-width:none}
 .bar nav::-webkit-scrollbar{display:none}
 .bar nav a{color:var(--ink);text-decoration:none;font-weight:500;font-size:.95rem;white-space:nowrap}
@@ -155,11 +155,16 @@ footer .wrap{display:flex;gap:16px;flex-wrap:wrap;justify-content:space-between}
 @keyframes up{to{opacity:1;transform:none}}
 @keyframes slide{to{transform:skewX(-12deg);opacity:1}}
 </style>
+<meta property="og:image" content="https://americansoldiertech.com/images/og-ast.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="https://americansoldiertech.com/images/og-ast.jpg">
 </head>
 <body>
 <header class="bar">
   <div class="wrap">
-    <a class="mark" href="#top" aria-label="AST LLC home"><span class="mark-ast">A<b>S</b>T</span><span class="mark-name">American<br>Soldier Tech</span></a>
+    <a class="mark" href="#top" aria-label="AST LLC home"><svg class="mark-logo" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 294.2 137.6" role="img" aria-label="AST"><path d="M0.0,137.6 L48.0,0.0 L60.0,0.0 L108.0,137.6 L77.0,137.6 L54.0,51.3 L31.0,137.6Z" fill="#13294B"/><path d="M21.6,96.3 L54.0,68.8 L86.4,96.3 L86.4,113.3 L54.0,85.8 L21.6,113.3Z" fill="#C8102E"/><path d="M121.8 135.6V110.39999999999999Q140.0 111.8 149.6 111.8Q156.2 111.8 159.39999999999998 111.3Q162.6 110.8 164.0 109.0Q165.4 107.6 165.8 105.19999999999999Q166.2 102.79999999999998 166.2 98.19999999999999Q166.2 91.6 165.5 88.8Q164.8 86.0 162.4 84.69999999999999Q160.0 83.39999999999999 154.2 82.39999999999999L136.8 79.19999999999999Q126.8 77.6 123.0 67.89999999999999Q119.2 58.19999999999999 119.2 40.599999999999994Q119.2 22.999999999999986 124.4 13.79999999999999Q129.6 4.599999999999994 138.39999999999998 1.4999999999999858Q147.2 -1.6000000000000227 160.8 -1.6000000000000227Q176.0 -1.6000000000000227 193.2 2.0V27.19999999999999Q183.0 25.799999999999983 168.8 25.799999999999983Q162.0 25.799999999999983 158.8 26.19999999999999Q155.6 26.599999999999994 154.0 27.999999999999986Q152.4 29.19999999999999 151.8 31.79999999999999Q151.2 34.39999999999999 151.2 39.39999999999999Q151.2 44.79999999999998 151.7 47.19999999999999Q152.2 49.599999999999994 153.89999999999998 50.69999999999999Q155.6 51.79999999999998 159.6 52.599999999999994L176.0 55.599999999999994Q182.8 56.999999999999986 187.5 59.89999999999999Q192.2 62.8 195.0 70.19999999999999Q198.2 78.6 198.2 93.6Q198.2 113.39999999999999 193.3 123.29999999999998Q188.4 133.2 180.2 136.2Q172.0 139.2 158.6 139.2Q149.2 139.2 139.2 138.2Q129.2 137.2 121.8 135.6Z M235.79999999999998 137.6V28.19999999999999H210.79999999999998V0.0H292.6V28.19999999999999H267.8V137.6Z" fill="#13294B"/></svg><span class="mark-name">American<br>Soldier Tech</span></a>
     <nav aria-label="Sections"><a href="#services">Services</a><a href="#catalogs">Catalogs</a><a href="#process">How we work</a><a href="#about">About</a><a href="#contact">Contact</a></nav>
     <a class="btn btn-red" href="#contact">Request a quote</a>
   </div>
