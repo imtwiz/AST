@@ -1,7 +1,7 @@
 {
   "name": "ast",
   "compatibility_date": "2026-11-01",
-  "assets": { "directory": "./public" },
+  "assets": { "directory": "./public", "not_found_handling": "404-page", "html_handling": "auto-trailing-slash" },
   "routes": [
     { "pattern": "americansoldiertech.com", "custom_domain": true },
     { "pattern": "www.americansoldiertech.com", "custom_domain": true }
