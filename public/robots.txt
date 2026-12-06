@@ -1,5 +1,5 @@
 User-agent: *
 Allow: /
+Disallow: /preview/
 
 Sitemap: https://americansoldiertech.com/sitemap.xml
-Disallow: /preview/
