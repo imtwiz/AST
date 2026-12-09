@@ -8,5 +8,7 @@
     { "pattern": "www.americansoldiertech.com", "custom_domain": true },
     { "pattern": "unique.americansoldiertech.com", "custom_domain": true }
   ],
+  "durable_objects": { "bindings": [ { "name": "HISTORY", "class_name": "StitchHistory" } ] },
+  "migrations": [ { "tag": "v1", "new_sqlite_classes": [ "StitchHistory" ] } ],
   "workers_dev": true
 }

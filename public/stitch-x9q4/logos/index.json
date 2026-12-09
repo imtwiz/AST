@@ -1,0 +1,366 @@
+[
+{
+"name": "Aquasport",
+"file": "aquasport.png",
+"w": 101.8,
+"h": 8.8,
+"stitches": 1973
+},
+{
+"name": "Bayliner",
+"file": "bayliner.png",
+"w": 108.2,
+"h": 24.6,
+"stitches": 7761
+},
+{
+"name": "Bayliner (2)",
+"file": "bayliner2.png",
+"w": 76.8,
+"h": 9.4,
+"stitches": 1435
+},
+{
+"name": "Bennington",
+"file": "bennington.png",
+"w": 76.6,
+"h": 17.6,
+"stitches": 1727
+},
+{
+"name": "Boston Whaler",
+"file": "boston-whaler.png",
+"w": 101.8,
+"h": 21.2,
+"stitches": 2747
+},
+{
+"name": "Bryant",
+"file": "bryant.png",
+"w": 76.5,
+"h": 11.6,
+"stitches": 3557
+},
+{
+"name": "Chaparral",
+"file": "chaparral.png",
+"w": 76.4,
+"h": 32.4,
+"stitches": 3111
+},
+{
+"name": "Chris Craft",
+"file": "chris-craft.png",
+"w": 89.3,
+"h": 15.3,
+"stitches": 1637
+},
+{
+"name": "Cobalt Boats",
+"file": "cobalt-boats.png",
+"w": 76.4,
+"h": 42.8,
+"stitches": 7233
+},
+{
+"name": "Crownline",
+"file": "crownline.png",
+"w": 76.4,
+"h": 27.8,
+"stitches": 2823
+},
+{
+"name": "Cruisers Yachts",
+"file": "cruisers-yachts.png",
+"w": 76.6,
+"h": 20.0,
+"stitches": 1838
+},
+{
+"name": "CY Carver Yachts",
+"file": "cy-carver-yachts.png",
+"w": 76.6,
+"h": 32.7,
+"stitches": 2071
+},
+{
+"name": "Cypress Cay",
+"file": "cypress-cay.png",
+"w": 76.8,
+"h": 10.4,
+"stitches": 1241
+},
+{
+"name": "Four Winns",
+"file": "four-winns.png",
+"w": 98.0,
+"h": 28.6,
+"stitches": 2794
+},
+{
+"name": "Four Winns (2)",
+"file": "four-winns2.png",
+"w": 79.6,
+"h": 15.0,
+"stitches": 2362
+},
+{
+"name": "G3 Boats",
+"file": "g3-boats.png",
+"w": 76.6,
+"h": 24.0,
+"stitches": 3471
+},
+{
+"name": "Godfrey",
+"file": "godfrey.png",
+"w": 86.9,
+"h": 13.7,
+"stitches": 2253
+},
+{
+"name": "Grady White",
+"file": "grady-white.png",
+"w": 114.6,
+"h": 8.6,
+"stitches": 5086
+},
+{
+"name": "Grady White (2)",
+"file": "grady-white2.png",
+"w": 76.6,
+"h": 30.8,
+"stitches": 5422
+},
+{
+"name": "Harris Flotebote",
+"file": "harris-flotebote.png",
+"w": 76.4,
+"h": 17.2,
+"stitches": 1867
+},
+{
+"name": "Hurricane",
+"file": "hurricane.png",
+"w": 76.4,
+"h": 13.2,
+"stitches": 1505
+},
+{
+"name": "Hurricane (2)",
+"file": "hurricane2.png",
+"w": 85.6,
+"h": 12.2,
+"stitches": 1903
+},
+{
+"name": "Key Largo",
+"file": "key-largo.png",
+"w": 76.4,
+"h": 22.2,
+"stitches": 1722
+},
+{
+"name": "Lowe Boats",
+"file": "lowe-boats.png",
+"w": 76.0,
+"h": 27.2,
+"stitches": 6762
+},
+{
+"name": "Malibu Boats",
+"file": "malibu-boats.png",
+"w": 76.4,
+"h": 29.0,
+"stitches": 3849
+},
+{
+"name": "Master Craft",
+"file": "master-craft.png",
+"w": 76.6,
+"h": 19.8,
+"stitches": 5448
+},
+{
+"name": "Mercury Outboards",
+"file": "mercury-outboards.png",
+"w": 108.2,
+"h": 26.8,
+"stitches": 3538
+},
+{
+"name": "Meridian Yachts",
+"file": "meridian-yachts.png",
+"w": 76.4,
+"h": 12.2,
+"stitches": 1915
+},
+{
+"name": "Monterey",
+"file": "monterey.png",
+"w": 76.6,
+"h": 36.2,
+"stitches": 3308
+},
+{
+"name": "Moomba",
+"file": "moomba.png",
+"w": 76.0,
+"h": 10.8,
+"stitches": 2407
+},
+{
+"name": "Nitro",
+"file": "nitro.png",
+"w": 101.8,
+"h": 18.6,
+"stitches": 7405
+},
+{
+"name": "Nitro (2)",
+"file": "nitro2.png",
+"w": 76.6,
+"h": 11.2,
+"stitches": 5468
+},
+{
+"name": "Premier",
+"file": "premier.png",
+"w": 76.6,
+"h": 17.8,
+"stitches": 1637
+},
+{
+"name": "Ranger",
+"file": "ranger2.png",
+"w": 76.4,
+"h": 38.5,
+"stitches": 3148
+},
+{
+"name": "Regal",
+"file": "regal.png",
+"w": 76.4,
+"h": 22.2,
+"stitches": 1693
+},
+{
+"name": "Regal (2)",
+"file": "regal2.png",
+"w": 76.4,
+"h": 6.8,
+"stitches": 1191
+},
+{
+"name": "SeaFox",
+"file": "seafox.png",
+"w": 110.6,
+"h": 16.2,
+"stitches": 3589
+},
+{
+"name": "SeaRay",
+"file": "searay.png",
+"w": 76.4,
+"h": 34.6,
+"stitches": 2326
+},
+{
+"name": "SeaRay (2)",
+"file": "searay2.png",
+"w": 76.6,
+"h": 17.0,
+"stitches": 1847
+},
+{
+"name": "Skeeter",
+"file": "skeeter.png",
+"w": 76.6,
+"h": 19.2,
+"stitches": 5516
+},
+{
+"name": "Southbay",
+"file": "southbay.png",
+"w": 76.6,
+"h": 15.0,
+"stitches": 4491
+},
+{
+"name": "Stingray",
+"file": "stingray.png",
+"w": 76.4,
+"h": 7.0,
+"stitches": 1222
+},
+{
+"name": "Sun Tracker",
+"file": "sun-tracker.png",
+"w": 76.4,
+"h": 16.4,
+"stitches": 2810
+},
+{
+"name": "SunCatcher",
+"file": "suncatcher.png",
+"w": 76.6,
+"h": 35.8,
+"stitches": 8471
+},
+{
+"name": "Supra",
+"file": "supra.png",
+"w": 76.4,
+"h": 15.8,
+"stitches": 2702
+},
+{
+"name": "Sweetwater",
+"file": "sweetwater.png",
+"w": 76.6,
+"h": 16.4,
+"stitches": 5197
+},
+{
+"name": "Tahoe",
+"file": "tahoe.png",
+"w": 76.2,
+"h": 18.4,
+"stitches": 1755
+},
+{
+"name": "Tige",
+"file": "tige.png",
+"w": 76.4,
+"h": 20.0,
+"stitches": 1748
+},
+{
+"name": "Tracker",
+"file": "tracker-boats.png",
+"w": 77.8,
+"h": 19.2,
+"stitches": 2702
+},
+{
+"name": "Triton",
+"file": "triton-boats.png",
+"w": 76.4,
+"h": 22.7,
+"stitches": 2599
+},
+{
+"name": "Unique Custom Upholstery",
+"file": "unique-custom-upholstery.png",
+"w": 152.4,
+"h": 93.6,
+"stitches": 0
+},
+{
+"name": "Yamaha",
+"file": "yamaha.png",
+"w": 108.3,
+"h": 23.0,
+"stitches": 4932
+}
+]
