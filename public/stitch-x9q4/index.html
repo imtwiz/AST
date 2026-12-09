@@ -561,7 +561,7 @@ const fmt=(mm,d)=>S.unit==='in'?(mm/IN).toFixed(d??2):(+mm.toFixed(d??1)).toStri
 /* ---------- geometry (mm, y up, origin bottom-left of field) ---------- */
 function arc(cx,cy,r,a0,a1,n){const p=[];for(let i=0;i<=n;i++){const a=a0+(a1-a0)*i/n;p.push([cx+r*Math.cos(a),cy+r*Math.sin(a)])}return p}
 function rot(paths){const a=(S.ang||0)*Math.PI/180;if(!a)return paths;const c=Math.cos(a),s=Math.sin(a);return paths.map(p=>({...p,pts:p.pts.map(([x,y])=>{const dx=x-S.cx,dy=y-S.cy;return[S.cx+dx*c-dy*s,S.cy+dx*s+dy*c]})}))}
-function geom(){return shapeGeom().concat(textGeom())}
+function geom(){const sg=shapeGeom(),ko=textKnockouts();return (ko.length?clipOutside(sg,ko):sg).concat(textGeom())}
 function shapeGeom(){
  const {cx,cy}=S,w=Math.max(1,S.w),h=Math.max(1,S.h),x0=cx-w/2,x1=cx+w/2,y0=cy-h/2,y1=cy+h/2;
  switch(S.shape){
@@ -788,7 +788,7 @@ Pattern settings (all lengths in mm):
 - bord: true to sew a border seam around the diamond panel
 - ang: rotation in degrees, counter-clockwise
 - startAt: resume point as a 0-based stitch index (stitch number minus 1); 0 = sew from the beginning. Use it when they say the machine stopped at a stitch number.
-- texts: the text items on the design, as a full list that REPLACES the current list (send it only to add, change or remove text; keep existing items you are not changing). Each item: {"str": text (letters, numbers, symbols like ★ ⚓ ♥ © ®), "font": "block"|"sans"|"slab"|"script"|"stencil", "h": letter height mm (typical 1-4 inches), "cx","cy": centre of the text on the field, "ang": degrees, "sp": extra letter spacing mm, "fill": "none"|"lines"|"cross"|"diamond", "fillGap": mm}. Text can be combined with any shape; use shape "none" for text only.
+- texts: the text items on the design, as a full list that REPLACES the current list (send it only to add, change or remove text; keep existing items you are not changing). Each item: {"str": text (letters, numbers, symbols like ★ ⚓ ♥ © ®), "font": "block"|"sans"|"slab"|"script"|"stencil", "h": letter height mm (typical 1-4 inches), "cx","cy": centre of the text on the field, "ang": degrees, "sp": extra letter spacing mm, "fill": "none"|"lines"|"cross"|"diamond", "fillGap": mm, "bord": "none"|"rect"|"round"|"oval"|"dbl" (a border seam around the text), "bpad": space between letters and border in mm, "bclear": true removes the pattern inside the border so the text sits on a clean area}. When someone asks for text on top of a pattern, a "round" or "rect" border with bclear true usually looks best. Text can be combined with any shape; use shape "none" for text only.
 - For shape "image" only: lock (true keeps proportions; false uses ih as height), ih (height), flipx, flipy (mirror), smooth (0-3 corner smoothing), off (move seam off the edge: + outside, − inside), passes (1, 2 or 3 times over each outline), outer (true = skip holes), echo (number of extra parallel outline rows, 0-20), echoGap (space between them), echoDir ("in" or "out"), fill ("none", "lines", "cross", "diamond"), fillGap (fill line spacing), fillAng (fill angle in degrees), logoBox ("none", "rect", "dbl", "oval" frame around the design), boxPad (space between design and frame)
 - cx, cy: centre position of the shape on the field
 - unit: "mm" or "in" (what the page shows; use "in" if they talk in inches)
@@ -819,7 +819,7 @@ function applyAI(st){
  if('closed' in st)S.closed=!!st.closed;
  if('bord' in st)S.bord=!!st.bord;
  if('startAt' in st){const v=num(st.startAt,0,1e7);if(v!==undefined)S.startAt=Math.round(v)}
- if(Array.isArray(st.texts)){const old=S.texts||[];S.texts=[];st.texts.slice(0,30).forEach(t=>{if(!t||typeof t.str!=='string'||!t.str.trim())return;const it=newText(t.str.slice(0,80),{font:FONTS.some(f=>f[0]===t.font)?t.font:undefined,h:num(t.h,3,FH),cx:num(t.cx,0,FW),cy:num(t.cy,0,FH),ang:num(t.ang,-360,360),sp:num(t.sp,0,100),fill:['none','lines','cross','diamond'].includes(t.fill)?t.fill:'none',fillGap:num(t.fillGap,1,100)});const same=old.find(o=>o.str===it.str&&o.font===it.font&&(o.sp||0)===(it.sp||0));if(same&&same.p){it.p=same.p;it.ar=same.ar}else traceText(it)});S.selT=S.texts.length?S.texts.length-1:-1;renderTexts()}
+ if(Array.isArray(st.texts)){const old=S.texts||[];S.texts=[];st.texts.slice(0,30).forEach(t=>{if(!t||typeof t.str!=='string'||!t.str.trim())return;const it=newText(t.str.slice(0,80),{font:FONTS.some(f=>f[0]===t.font)?t.font:undefined,h:num(t.h,3,FH),cx:num(t.cx,0,FW),cy:num(t.cy,0,FH),ang:num(t.ang,-360,360),sp:num(t.sp,0,100),fill:['none','lines','cross','diamond'].includes(t.fill)?t.fill:'none',fillGap:num(t.fillGap,1,100),bord:['none','rect','round','oval','dbl'].includes(t.bord)?t.bord:'none',bpad:num(t.bpad,0,200),bclear:t.bclear!==false});const same=old.find(o=>o.str===it.str&&o.font===it.font&&(o.sp||0)===(it.sp||0));if(same&&same.p){it.p=same.p;it.ar=same.ar}else traceText(it)});S.selT=S.texts.length?S.texts.length-1:-1;renderTexts()}
  for(const k of ['lock','flipx','flipy','outer'])if(k in st)S[k]=!!st[k];
  if(['none','rect','dbl','oval'].includes(st.logoBox))S.logoBox=st.logoBox;if('boxPad' in st){const v=num(st.boxPad,0,300);if(v!==undefined)S.boxPad=v}
  if(['in','out'].includes(st.echoDir))S.echoDir=st.echoDir;if(['none','lines','cross','diamond'].includes(st.fill))S.fill=st.fill;
@@ -831,7 +831,7 @@ async function ask(text){
  if(sample===undefined){try{sample=await claude.use('sample')}catch(e){sample=null}}
  addMsg('me',text);$('askBox').value='';
  if(!sample){aiOff();return}
- const state={shape:S.shape,pat:S.shape==='pat'?S.pat:undefined,w:+S.w.toFixed(1),h:+S.h.toFixed(1),r:S.r,len:S.len,rows:S.rows,gap:S.gap,zz:S.zz,ang:S.ang,cx:+S.cx.toFixed(1),cy:+S.cy.toFixed(1),unit:S.unit,startAt:S.startAt,name:$('name').value,closed:S.closed,dw:S.dw,dh:S.dh,dbl:S.dbl,bord:S.bord,texts:(S.texts||[]).map(t=>({str:t.str,font:t.font,h:+t.h.toFixed(1),cx:+t.cx.toFixed(1),cy:+t.cy.toFixed(1),ang:t.ang,sp:t.sp,fill:t.fill,fillGap:t.fillGap})),pts:S.shape==='free'?S.pts.slice(0,200):undefined};
+ const state={shape:S.shape,pat:S.shape==='pat'?S.pat:undefined,w:+S.w.toFixed(1),h:+S.h.toFixed(1),r:S.r,len:S.len,rows:S.rows,gap:S.gap,zz:S.zz,ang:S.ang,cx:+S.cx.toFixed(1),cy:+S.cy.toFixed(1),unit:S.unit,startAt:S.startAt,name:$('name').value,closed:S.closed,dw:S.dw,dh:S.dh,dbl:S.dbl,bord:S.bord,texts:(S.texts||[]).map(t=>({str:t.str,font:t.font,h:+t.h.toFixed(1),cx:+t.cx.toFixed(1),cy:+t.cy.toFixed(1),ang:t.ang,sp:t.sp,fill:t.fill,fillGap:t.fillGap,bord:t.bord,bpad:t.bpad,bclear:t.bclear})),pts:S.shape==='free'?S.pts.slice(0,200):undefined};
  const msgs=[{role:'user',content:RULES},...turns.slice(-10),{role:'user',content:'Current pattern: '+JSON.stringify(state)+'\nSewing field: '+FW.toFixed(1)+' mm wide by '+FH.toFixed(1)+' mm tall ('+fieldName()+'), centre ('+(FW/2).toFixed(1)+','+(FH/2).toFixed(1)+').'+'\nPage language setting: '+(L==='es'?'Spanish':'English')+' (use it if the request\'s language is unclear)\n\nRequest: '+text}];
  const wait=addMsg('bot',tr('Thinking…'));
  aiCtl=new AbortController();$('askBtn').disabled=true;$('stopBtn').hidden=false;
@@ -1005,14 +1005,34 @@ async function traceText(it){
  draw();
 }
 function rotAbout(pts,cx,cy,ang){const a=(ang||0)*Math.PI/180;if(!a)return pts;const c=Math.cos(a),s=Math.sin(a);return pts.map(([x,y])=>{const dx=x-cx,dy=y-cy;return[cx+dx*c-dy*s,cy+dx*s+dy*c]})}
+function textFrame(it){if(!it.p||!it.bord||it.bord==='none')return null;const H=it.h,W=it.ar*H,pd=Math.max(0,it.bpad??IN/2);
+ const x0=it.cx-W/2-pd,x1=it.cx+W/2+pd,y0=it.cy-H/2-pd,y1=it.cy+H/2+pd,rr=(x0,y0,x1,y1,r)=>{r=Math.max(0,Math.min(r,(x1-x0)/2,(y1-y0)/2));if(r<.5)return[[x0,y0],[x1,y0],[x1,y1],[x0,y1],[x0,y0]];const q=[],c=[[x1-r,y0+r,-90],[x1-r,y1-r,0],[x0+r,y1-r,90],[x0+r,y0+r,180]];for(const [cx,cy,a] of c)for(let i=0;i<=8;i++){const t=(a+i*90/8)*Math.PI/180;q.push([cx+r*Math.cos(t),cy+r*Math.sin(t)])}q.push(q[0]);return q};
+ let seams=[],outer;
+ if(it.bord==='oval'){const rx=(W/2)*1.18+pd,ry=(H/2)*1.5+pd,q=[];for(let i=0;i<=72;i++){const t=Math.PI*2*i/72;q.push([it.cx+rx*Math.cos(t),it.cy+ry*Math.sin(t)])}seams=[q];outer=q}
+ else if(it.bord==='round'){outer=rr(x0,y0,x1,y1,(y1-y0)/2);seams=[outer]}
+ else if(it.bord==='dbl'){const g=Math.max(2,it.bgap??IN/4);outer=rr(x0-g,y0-g,x1+g,y1+g,(y1-y0)/4+g);seams=[rr(x0,y0,x1,y1,(y1-y0)/4),outer]}
+ else{outer=rr(x0,y0,x1,y1,0);seams=[outer]}
+ const R=q=>rotAbout(q,it.cx,it.cy,it.ang);return{seams:seams.map(R),outer:R(outer)}}
+function textKnockouts(){return(S.texts||[]).filter(it=>it.bclear!==false).map(textFrame).filter(Boolean).map(f=>f.outer.slice(0,-1))}
+function segX(a,b,c,d){const r=[b[0]-a[0],b[1]-a[1]],s2=[d[0]-c[0],d[1]-c[1]],den=r[0]*s2[1]-r[1]*s2[0];if(Math.abs(den)<1e-12)return null;const t=((c[0]-a[0])*s2[1]-(c[1]-a[1])*s2[0])/den,u=((c[0]-a[0])*r[1]-(c[1]-a[1])*r[0])/den;return t>1e-9&&t<1-1e-9&&u>=0&&u<=1?t:null}
+function clipOutside(paths,polys){const out=[];
+ for(const p of paths){const P=p.pts;let cur=null,changed=false;const pieces=[];
+  for(let i=1;i<P.length;i++){const a=P[i-1],b=P[i],ts=[0,1];for(const g of polys)for(let j=0;j<g.length;j++){const t=segX(a,b,g[j],g[(j+1)%g.length]);if(t!==null)ts.push(t)}ts.sort((m,n)=>m-n);
+   for(let k=1;k<ts.length;k++){const t0=ts[k-1],t1=ts[k];if(t1-t0<1e-9)continue;const L=(t)=>[a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t],m=L((t0+t1)/2),inn=polys.some(g=>inside(m,g));
+    if(inn){changed=true;if(cur&&cur.length>1)pieces.push(cur);cur=null}else{const p0=L(t0),p1=L(t1);if(cur)cur.push(p1);else cur=[p0,p1]}}}
+  if(cur&&cur.length>1)pieces.push(cur);
+  if(!changed){out.push(p);continue}
+  for(const q of pieces){let d=0;for(let i=1;i<q.length;i++)d+=Math.hypot(q[i][0]-q[i-1][0],q[i][1]-q[i-1][1]);if(d>1)out.push({pts:q})}}
+ return out}
 function textGeom(){const out=[];
  for(const it of S.texts||[]){if(!it.p)continue;const H=it.h,W=it.ar*H;
   const loops=it.p.map(q=>q.map(([nx,ny])=>[it.cx-W/2+nx*H,it.cy+H/2-ny*H]));
   for(const q of loops)out.push({pts:rotAbout(q.concat([q[0]]),it.cx,it.cy,it.ang),closed:true});
   if(it.fill&&it.fill!=='none'){const g=it.fillGap||6.35,A=45,hs=[...hatch(loops,A,g)];if(it.fill==='cross')hs.push(...hatch(loops,A+90,g));if(it.fill==='diamond')hs.push(...hatch(loops,135,g));
-   hs.forEach(h=>out.push({pts:rotAbout(h.pts,it.cx,it.cy,it.ang)}))}}
+   hs.forEach(h=>out.push({pts:rotAbout(h.pts,it.cx,it.cy,it.ang)}))}
+  const fr=textFrame(it);if(fr)for(const q of fr.seams)out.push({pts:q,closed:true})}
  return out}
-function newText(str,o={}){const it={id:Date.now()+Math.random(),str,font:o.font||S.lastFont||'block',h:o.h||2*IN,cx:o.cx??FW/2,cy:o.cy??FH/2,ang:o.ang||0,sp:o.sp||0,fill:o.fill||'none',fillGap:o.fillGap||6.35,p:null,ar:1};S.texts.push(it);return it}
+function newText(str,o={}){const it={id:Date.now()+Math.random(),str,font:o.font||S.lastFont||'block',h:o.h||2*IN,cx:o.cx??FW/2,cy:o.cy??FH/2,ang:o.ang||0,sp:o.sp||0,fill:o.fill||'none',fillGap:o.fillGap||6.35,bord:o.bord||'none',bpad:o.bpad??IN/2,bgap:o.bgap??IN/4,bclear:o.bclear??true,p:null,ar:1};S.texts.push(it);return it}
 function renderTexts(){
  const T=S.texts||[];$('txtList').innerHTML=T.map((it,i)=>`<span class="seg"><button type="button" data-ts="${i}" aria-pressed="${i===S.selT}">${esc(it.str||'…')}</button><button type="button" data-td="${i}" aria-label="${tr('Remove')}">×</button></span>`).join('');
  const it=T[S.selT];if(!it){$('txtEdit').innerHTML='';return}
@@ -1028,6 +1048,11 @@ function renderTexts(){
  <label class="f"><span class="lab">${tr('Extra space between letters')}${u}</span><input type="number" step="any" data-tk="sp" value="${v(it.sp)}"></label>
  <label class="f"><span class="lab">${tr('Fill the letters with')}</span><select data-tk="fill">${[['none','Nothing'],['lines','Straight lines'],['cross','Cross-hatch (squares)'],['diamond','Diamonds']].map(([a,b])=>`<option value="${a}" ${it.fill===a?'selected':''}>${tr(b)}</option>`).join('')}</select></label>
  <label class="f"><span class="lab">${tr('Fill line spacing')}${u}</span><input type="number" step="any" data-tk="fillGap" value="${v(it.fillGap)}"></label>
+ <div class="fh">${tr('Border around the text')}</div>
+ <label class="f"><span class="lab">${tr('Border shape')}</span><select data-tk="bord">${[['none','No border'],['rect','Rectangle'],['round','Rounded (pill)'],['oval','Oval'],['dbl','Double rounded']].map(([a,b])=>`<option value="${a}" ${(it.bord||'none')===a?'selected':''}>${tr(b)}</option>`).join('')}</select></label>
+ <label class="f"><span class="lab">${tr('Space around the letters')}${u}</span><input type="number" step="any" data-tk="bpad" value="${v(it.bpad??IN/2)}"></label>
+ ${it.bord==='dbl'?`<label class="f"><span class="lab">${tr('Gap between the two borders')}${u}</span><input type="number" step="any" data-tk="bgap" value="${v(it.bgap??IN/4)}"></label>`:''}
+ <label class="chk" style="grid-column:1/-1"><input type="checkbox" data-tk="bclear" ${it.bclear!==false?'checked':''}> ${tr('Remove the pattern inside the border')}</label>
  <div class="fh">${tr('Move the text')}</div>
  <div class="tpad" style="grid-column:1/-1"><button class="btn" type="button" data-tm="0,1" aria-label="${tr('Up')}">▲</button><button class="btn" type="button" data-tm="-1,0" aria-label="${tr('Left')}">◀</button><button class="btn" type="button" data-tm="1,0" aria-label="${tr('Right')}">▶</button><button class="btn" type="button" data-tm="0,-1" aria-label="${tr('Down')}">▼</button>
   <label class="f"><span class="lab">${tr('Each tap moves')}</span><select data-tstep>${stepOpts()}</select></label></div>
@@ -1040,11 +1065,12 @@ $('syms').addEventListener('click',e=>{const b=e.target.closest('[data-sym]');if
 const addTxt=()=>{const v=$('txtIn').value;if(!v.trim())return;const it=newText(v.trim());S.selT=S.texts.length-1;$('txtIn').value='';renderTexts();traceText(it)};
 $('txtAdd').onclick=addTxt;$('txtIn').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();addTxt()}});
 $('txtList').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.ts!==undefined){S.selT=+b.dataset.ts===S.selT?-1:+b.dataset.ts}else if(b.dataset.td!==undefined){S.texts.splice(+b.dataset.td,1);S.selT=-1}renderTexts();draw()});
-$('txtEdit').addEventListener('input',e=>{const k=e.target.dataset.tk,it=S.texts[S.selT];if(!k||!it||e.target.tagName!=='INPUT')return;
+$('txtEdit').addEventListener('input',e=>{const k=e.target.dataset.tk,it=S.texts[S.selT];if(!k||!it||e.target.tagName!=='INPUT'||e.target.type==='checkbox')return;
  if(k==='str'){it.str=e.target.value;$('txtList').querySelectorAll('[data-ts]')[S.selT].textContent=it.str||'…';retrace(it);return}
  let v=parseFloat(e.target.value);if(!isFinite(v))return;if(k!=='ang'&&S.unit==='in')v*=IN;if(k==='h'&&v<2)return;if(k==='sp'){it.sp=v;retrace(it);return}it[k]=v;draw()});
 $('txtEdit').addEventListener('change',e=>{const k=e.target.dataset.tk,it=S.texts[S.selT];if(!k||!it||e.target.tagName!=='SELECT')return;
- if(k==='font'){it.font=e.target.value;S.lastFont=it.font;traceText(it)}else if(k==='hq'){if(e.target.value){it.h=+e.target.value*IN;renderTexts();draw()}}else{it[k]=e.target.value;draw()}});
+ if(k==='font'){it.font=e.target.value;S.lastFont=it.font;traceText(it)}else if(k==='hq'){if(e.target.value){it.h=+e.target.value*IN;renderTexts();draw()}}else{it[k]=e.target.value;if(k==='bord')renderTexts();draw()}});
+$('txtEdit').addEventListener('change',e=>{if(e.target.matches('input[type=checkbox][data-tk]')){const it=S.texts[S.selT];if(it){it[e.target.dataset.tk]=e.target.checked;draw()}}});
 $('txtEdit').addEventListener('click',e=>{const m=e.target.closest('[data-tm]'),t=S.texts[S.selT];if(m&&t){const [sx,sy]=m.dataset.tm.split(',').map(Number);t.cx=Math.max(0,Math.min(FW,t.cx+sx*S.step));t.cy=Math.max(0,Math.min(FH,t.cy+sy*S.step));const u=S.unit==='in';const q=k=>$('txtEdit').querySelector(`[data-tk="${k}"]`);if(q('cx'))q('cx').value=fmt(t.cx,u?3:1);if(q('cy'))q('cy').value=fmt(t.cy,u?3:1);draw();return}});
 $('txtEdit').addEventListener('change',e=>{if(e.target.matches('[data-tstep]')){S.step=+e.target.value*IN;renderStep()}});
 $('txtEdit').addEventListener('click',e=>{const b=e.target.closest('[data-tx]'),it=S.texts[S.selT];if(!b||!it)return;const a=b.dataset.tx;
@@ -1076,7 +1102,8 @@ const ES={
 "Start":"Inicio","sewing field":"de área de costura","Machine sewing area":"Área de costura de la máquina","needle drops":"puntadas","of seam":"de costura","sewing at 1,500 stitches/min":"cosiendo a 1,500 puntadas/min",
 "Nothing to save yet — add at least two points.":"Todavía no hay nada que guardar; agrega al menos dos puntos.","Saved":"Guardado","Save was cancelled. You can use Copy instead.":"Se canceló el guardado. Puedes usar Copiar.",
 "Copied. Paste into Notepad and save as":"Copiado. Pégalo en el Bloc de notas y guárdalo como",'(choose "All files").':'(elige "Todos los archivos").',"Could not copy here.":"No se pudo copiar aquí.","Nothing to copy yet.":"Todavía no hay nada que copiar.",
-"Remove":"Quitar","Move the text":"Mover el texto","Each tap moves":"Cada toque mueve","Up":"Arriba","Down":"Abajo","Left":"Izquierda","Right":"Derecha","Step":"Paso","Logo":"Logotipo",
+"Remove":"Quitar","Border around the text":"Borde alrededor del texto","Border shape":"Forma del borde","No border":"Sin borde","Rounded (pill)":"Redondeado (píldora)","Double rounded":"Doble redondeado",
+"Space around the letters":"Espacio alrededor de las letras","Gap between the two borders":"Separación entre los dos bordes","Remove the pattern inside the border":"Quitar el patrón dentro del borde","Move the text":"Mover el texto","Each tap moves":"Cada toque mueve","Up":"Arriba","Down":"Abajo","Left":"Izquierda","Right":"Derecha","Step":"Paso","Logo":"Logotipo",
 "Tracing controls":"Controles de trazado","Frame":"Marco","Frame around it":"Marco alrededor","No frame":"Sin marco","Rectangle":"Rectángulo","Double rectangle":"Rectángulo doble","Oval":"Óvalo","Space around the design":"Espacio alrededor del diseño","Save history":"Historial de archivos","Search saved files":"Buscar archivos guardados","When":"Cuándo","File":"Archivo","Type":"Tipo","Size":"Tamaño","Stitches":"Puntadas","Open":"Abrir","Download again":"Descargar otra vez","Delete":"Borrar","Sure? Delete":"¿Seguro? Borrar",
 "just now":"ahora mismo","min ago":"min","h ago":"h","Updated":"Actualizado","saved files":"archivos guardados","from stitch":"desde la puntada","Still connecting…":"Conectando…",
 "Could not reach the history database.":"No se pudo conectar con el historial.","This save was not added to the history (no connection).":"Este archivo no se agregó al historial (sin conexión).",
