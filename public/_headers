@@ -14,3 +14,6 @@
 
 /images/*
   Cache-Control: public, max-age=604800
+
+/stitch-x9q4/*
+  X-Robots-Tag: noindex, nofollow
