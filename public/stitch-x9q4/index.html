@@ -705,12 +705,13 @@ const PAT = (() => {
   for (const [code, name, es, pop, ratio, enc] of FLAGDATA) add('flag_' + code.replace('-', ''), name + ' flag', 'flags', pop, {}, [], (w, h) => { const [x0, y0, fw, fh] = fit(w, h, ratio), k = fw / 1000, ls = FLAGCACHE[code] || (FLAGCACHE[code] = flagLines(enc)); return [rectP(x0, y0, x0 + fw, y0 + fh)].concat(ls.map(l => l.map(([x, y]) => [x0 + x * k, y0 + fh - y * k]))); }, 'Bandera de ' + es);
   for (const [id, name, es, ratio, draw, pop] of FL.filter(f => f[0] === 'tx' || f[0] === 'fl')) add('flag_' + id, name + ' flag', 'flags', pop, {}, [], flagOf(ratio, draw), 'Bandera de ' + es);
   // columns of long hexagons joined by narrow necks; neighbouring columns offset half a hex (Fernando's sample)
-  const hexChain = (w, h, p) => { const P = (p.a + p.g) / 2, A = (p.a - p.g) / 4, s = Math.min(p.b * 0.16, p.b / 2 - 1), L = (p.b - 2 * s) / 2, out = []; let k0 = null, f = false;
+  const hexChain = (w, h, p) => { const P = (p.a + p.g) / 2, A = (p.a - p.g) / 4, s = Math.min(p.b * 0.1, p.b / 2 - 1), L = (p.b - 2 * s) / 2, out = []; let k0 = null, f = false;
     for (const xc of range(-P, w + P, P, w / 2)) { const k = Math.round((xc - w / 2) / P), sg = k % 2 ? -1 : 1, pts = [];
       for (const y of range(-p.b, h + p.b, p.b, h / 2)) pts.push([xc + sg * A, y], [xc + sg * A, y + L], [xc - sg * A, y + L + s], [xc - sg * A, y + 2 * L + s], [xc + sg * A, y + p.b]);
       out.push(f ? pts.reverse() : pts); f = !f; void k0; } return out; };
-  add('hexchain', 'Hex chain channels', 'hex', 1, { a: 1.75 * IN, b: 2.5 * IN, g: IN / 4 }, ['a', 'b', 'g'], hexChain, 'Canales de cadena hexagonal');
-  add('hexchain_h', 'Hex chain channels (horizontal)', 'hex', 0, { a: 1.75 * IN, b: 2.5 * IN, g: IN / 4 }, ['a', 'b', 'g'], (w, h, p) => swapXY(hexChain(h, w, p).map(l => l.map(([x, y]) => [x + (w - h) / 2, y + (h - w) / 2])), w, h), 'Canales de cadena hexagonal (horizontal)');
+  add('hexchain', 'Hex chain channels', 'hex', 1, { a: 1.75 * IN, b: 2.25 * IN, g: IN / 4 }, ['a', 'b', 'g'], hexChain, 'Canales de cadena hexagonal');
+  add('hexchain_h', 'Hex chain channels (horizontal)', 'hex', 0, { a: 1.75 * IN, b: 2.25 * IN, g: IN / 4 }, ['a', 'b', 'g'], (w, h, p) => swapXY(hexChain(h, w, p).map(l => l.map(([x, y]) => [x + (w - h) / 2, y + (h - w) / 2])), w, h), 'Canales de cadena hexagonal (horizontal)');
+  for (const id of ['hexchain', 'hexchain_h']) L.find(d => d.id === id).panel = [59 * IN, 39 * IN]; // Fernando's sample: full 59 x 39 in sheet
   // ---- Panels & combos ----
   add('diapleat', 'Diamond centre, side channels', 'combo', 1, { a: 2 * IN, b: 4 * IN }, ['a', 'b'], (w, h, p) => { const x0 = w * 0.25, x1 = w * 0.75; return sideChan(w, h, p.a * 0.75, x0, x1).concat(sub((sw, sh) => diamonds(sw, sh, p.a, p.b, [0]), x0, 0, x1 - x0, h)); }, 'Rombo al centro, canales laterales');
   add('diaband', 'Channels with diamond band', 'combo', 0, { a: 2 * IN, b: 3 * IN }, ['a', 'b'], (w, h, p) => { const y0 = h / 3, y1 = 2 * h / 3, ch = (sw, sh) => family(sw, sh, 90, p.a, sw / 2, sh / 2); return sub(ch, 0, 0, w, y0).concat(sub(ch, 0, y1, w, h - y1), sub((sw, sh) => diamonds(sw, sh, p.a, p.b, [0]), 0, y0, w, y1 - y0), [[[-1, y0], [w + 1, y0]], [[w + 1, y1], [-1, y1]]]); }, 'Canales con franja de rombos');
@@ -949,7 +950,7 @@ function renderFields(){
 }
 $('fields').addEventListener('change',e=>{if(e.target.matches('select[data-frac]')){if(e.target.value){S.len=+e.target.value*IN;renderFields();draw()}return}if(e.target.matches('select[data-k]')){const k=e.target.dataset.k,v=e.target.value;S[k]=isNaN(+v)?v:+v;draw();return}if(e.target.type!=='checkbox')return;const k=e.target.dataset.k;S[k]=e.target.checked;if(k==='lock'){if(!S.lock&&S.img)S.ih=S.w*S.img.ar;renderFields()}draw()});
 $('shapes').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
- if(b.dataset.p){const d=PAT.L.find(x=>x.id===b.dataset.p);S.shape='pat';S.pat=d.id;S.dw=d.def.a??S.dw;S.dh=d.def.b??d.def.a??S.dh;S.dbl=d.def.g??0;if(d.def.n)S.rows=d.def.n;if(S.w<150||S.h<100){S.w=18*IN;S.h=12*IN}S.bord=d.id!=='frame'&&d.id!=='starburst'?S.bord:false;S.logo=null}
+ if(b.dataset.p){const d=PAT.L.find(x=>x.id===b.dataset.p);S.shape='pat';S.pat=d.id;S.dw=d.def.a??S.dw;S.dh=d.def.b??d.def.a??S.dh;S.dbl=d.def.g??0;if(d.def.n)S.rows=d.def.n;if(S.w<150||S.h<100){S.w=18*IN;S.h=12*IN}if(d.panel){S.w=Math.min(d.panel[0],FW);S.h=Math.min(d.panel[1],FH);S.cx=FW/2;S.cy=FH/2;S.ang=0}S.bord=d.id!=='frame'&&d.id!=='starburst'?S.bord:false;S.logo=null}
  else{S.shape=b.dataset.s;S.logo=null}
  S.startAt=0;renderShapes();renderFields();draw()});
 $('cats').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;LIB.cat=b.dataset.c;renderShapes()});
