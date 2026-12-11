@@ -43,7 +43,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 <header class="bar">
   <div class="brand"><div class="mk" aria-hidden="true"><svg width="30" height="30" viewBox="0 0 30 30"><path d="M5 4v12a10 10 0 0 0 20 0V4" fill="none" stroke="#0e2233" stroke-width="4" stroke-linecap="round"/><path d="M8 22c5-3 9-3 14 0" fill="none" stroke="#1d5a45" stroke-width="2.4" stroke-dasharray="2.5 2.5"/></svg></div>
     <div><h1 data-t>Unique Stitch Studio</h1><p data-t>For Fernando's Richpeace template sewing machine</p></div></div>
-  <span class="chip"><span data-t>Machine</span> <b>Richpeace RPS-LM/HM-01</b></span>
+  <span class="chip"><span data-t>Machine</span> <b>Richpeace RPS-LM/HM-01 · 1500 × 1000 mm</b></span>
   <div class="seg" id="lang" role="group" aria-label="Language / Idioma"><button data-l="en" aria-pressed="true">English</button><button data-l="es" aria-pressed="false">Español</button></div>
 </header>
 
@@ -711,7 +711,7 @@ const PAT = (() => {
       out.push(f ? pts.reverse() : pts); f = !f; void k0; } return out; };
   add('hexchain', 'Hex chain channels', 'hex', 1, { a: 1.75 * IN, b: 2.25 * IN, g: IN / 4 }, ['a', 'b', 'g'], hexChain, 'Canales de cadena hexagonal');
   add('hexchain_h', 'Hex chain channels (horizontal)', 'hex', 0, { a: 1.75 * IN, b: 2.25 * IN, g: IN / 4 }, ['a', 'b', 'g'], (w, h, p) => swapXY(hexChain(h, w, p).map(l => l.map(([x, y]) => [x + (w - h) / 2, y + (h - w) / 2])), w, h), 'Canales de cadena hexagonal (horizontal)');
-  for (const id of ['hexchain', 'hexchain_h']) L.find(d => d.id === id).panel = [59 * IN, 39 * IN]; // Fernando's sample: full 59 x 39 in sheet
+  for (const id of ['hexchain', 'hexchain_h']) L.find(d => d.id === id).panel = [1500, 1000]; // Fernando's sample: the machine's full 1500 x 1000 mm sheet
   // ---- Panels & combos ----
   add('diapleat', 'Diamond centre, side channels', 'combo', 1, { a: 2 * IN, b: 4 * IN }, ['a', 'b'], (w, h, p) => { const x0 = w * 0.25, x1 = w * 0.75; return sideChan(w, h, p.a * 0.75, x0, x1).concat(sub((sw, sh) => diamonds(sw, sh, p.a, p.b, [0]), x0, 0, x1 - x0, h)); }, 'Rombo al centro, canales laterales');
   add('diaband', 'Channels with diamond band', 'combo', 0, { a: 2 * IN, b: 3 * IN }, ['a', 'b'], (w, h, p) => { const y0 = h / 3, y1 = 2 * h / 3, ch = (sw, sh) => family(sw, sh, 90, p.a, sw / 2, sh / 2); return sub(ch, 0, 0, w, y0).concat(sub(ch, 0, y1, w, h - y1), sub((sw, sh) => diamonds(sw, sh, p.a, p.b, [0]), 0, y0, w, y1 - y0), [[[-1, y0], [w + 1, y0]], [[w + 1, y1], [-1, y1]]]); }, 'Canales con franja de rombos');
@@ -750,8 +750,8 @@ const PAT = (() => {
 
 {
 const IN=25.4;
-const FIELDSZ=[['59x39',59*IN,39*IN,'59 × 39 in'],['39x59',39*IN,59*IN,'39 × 59 in'],['900x600',900,600,'900 × 600 mm'],['1200x800',1200,800,'1200 × 800 mm']];
-let FW=59*IN,FH=39*IN;
+const FIELDSZ=[['1500x1000',1500,1000,'1500 × 1000 mm (59 × 39 in) – machine'],['1000x1500',1000,1500,'1000 × 1500 mm (39 × 59 in)'],['900x600',900,600,'900 × 600 mm'],['1200x800',1200,800,'1200 × 800 mm']];
+let FW=1500,FH=1000;
 const FRACS=[['1/16',1/16],['1/8',1/8],['1/4',1/4],['5/16',5/16],['1/3',1/3],['3/8',3/8],['1/2',1/2],['9/16',9/16],['11/16',11/16],['13/16',13/16],['1',1]];
 const SHAPES=[
  {id:'none',name:'Nothing (text only)',icon:'<rect x="6" y="6" width="40" height="28" stroke-dasharray="4 4"/><path d="M18 14H34M26 14V28"/>',f:['len']},
@@ -795,9 +795,9 @@ const FIELDS={
  fillGap:{lab:'Fill line spacing',len:true},
  fillAng:{lab:'Fill angle (degrees)'}
 };
-let S={shape:'pat',pat:'dbldiamond',unit:'in',w:18*IN,h:12*IN,r:10,len:3.175,rows:3,gap:6,zz:3,ang:0,cx:59*IN/2,cy:39*IN/2,pts:[],closed:false,dw:2*IN,dh:4*IN,dbl:IN/4,bord:true,grid:1,texts:[],selT:-1,startAt:0,field:'59x39',lock:true,ih:200,logoBox:'none',boxPad:IN/2,flipx:false,flipy:false,smooth:0,off:0,passes:1,outer:false,echo:0,echoGap:6.35,echoDir:'in',fill:'none',fillGap:12.7,fillAng:45,imgOff:[]};
+let S={shape:'pat',pat:'dbldiamond',unit:'in',w:18*IN,h:12*IN,r:10,len:3.175,rows:3,gap:6,zz:3,ang:0,cx:750,cy:500,pts:[],closed:false,dw:2*IN,dh:4*IN,dbl:IN/4,bord:true,grid:1,texts:[],selT:-1,startAt:0,field:'1500x1000',lock:true,ih:200,logoBox:'none',boxPad:IN/2,flipx:false,flipy:false,smooth:0,off:0,passes:1,outer:false,echo:0,echoGap:6.35,echoDir:'in',fill:'none',fillGap:12.7,fillAng:45,imgOff:[]};
 try{const s=JSON.parse(localStorage.getItem('spm-last'));if(s){if(s.len===3)s.len=3.175;if(s.shape==='diamond'){s.shape='pat';s.pat=s.dbl>0?'dbldiamond':'vdiamond'}if(s.shape==='pat'&&!s.pat)s.pat='dbldiamond';if(!s.field){s.cx=59*IN/2;s.cy=39*IN/2}S={...S,...s}}}catch(e){}
-function setField(id){const f=FIELDSZ.find(z=>z[0]===id)||FIELDSZ[0];S.field=f[0];FW=f[1];FH=f[2]}
+function setField(id){id=({'59x39':'1500x1000','39x59':'1000x1500'})[id]||id;const f=FIELDSZ.find(z=>z[0]===id)||FIELDSZ[0];S.field=f[0];FW=f[1];FH=f[2]}
 const fieldName=()=>(FIELDSZ.find(z=>z[0]===S.field)||FIELDSZ[0])[3];
 setField(S.field);
 const $=id=>document.getElementById(id);
@@ -1047,6 +1047,7 @@ For anything not covered by a preset shape (triangle, star, heart, hexagon, arro
 Reply with ONLY a JSON object, no other text:
 {"reply": "<your short message>", "settings": {<only the fields that change>} or null}
 Example: {"reply":"Listo: una caja con X de 50 × 100 mm, puntadas de 3 mm.","settings":{"shape":"boxx","w":50,"h":100,"len":3,"name":"Caja con X"}}`;
+RULES+='\n\nMACHINE RULE (from Fernando): his machine sews a 1500 × 1000 mm area (59 × 39 in). That is the default sewing area. Every stitch must stay inside it: never make a design wider than 1500 mm or taller than 1000 mm (or 1000 × 1500 when the sheet is turned). When someone asks for a full sheet, full panel or the biggest size, use 1500 × 1000 mm. If they ask for something bigger, keep it at the limit and tell them the machine maxes out at 1500 × 1000 mm (59 × 39 in).';
 RULES+='\n\nPATTERN LIBRARY (shape "pat"): set "shape":"pat" and "pat" to one of these ids for quilt/upholstery stitch patterns filling a w × h panel. Fields: dw = pattern size (width of one motif), dh = pattern height or row spacing, dbl = gap between double lines (0 = single), rows = count (starburst rays / frame rows), bord = border seam around the panel. Typical marine sizes: 2-4 inch motifs, 1/4 inch double-line gap. Ids: '+PAT.L.map(d=>d.id+' = '+d.name).join('; ')+'.';
 const turns=[];let sample,aiCtl=null,prevS=null;
 try{window.claude&&claude.use&&claude.use('sample').then(s=>{sample=s;if(s===null)aiOff()}).catch(()=>{sample=null;aiOff()})}catch(e){sample=null}
