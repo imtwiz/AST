@@ -5,7 +5,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Unique Stitch Studio</title>
-<meta name="claude:search" content="A stitch pattern studio for a Richpeace computerized template sewing machine used for marine upholstery. Browse a library of 235 marine quilt stitch patterns such as diamond, Bentley diamond-in-diamond, honeycomb, fish scale, orange peel, anchors, lighthouses, military-theme motifs and country flags, plus boat brand logos, text and traced pictures, then preview every needle drop on a 59 by 39 inch sewing area and save DXF or PLT files. Has an English and Spanish switch and an AI helper.">
+<meta name="claude:search" content="A stitch pattern studio for a Richpeace computerized template sewing machine used for marine upholstery. Browse a library of 237 marine quilt stitch patterns such as diamond, Bentley diamond-in-diamond, honeycomb, fish scale, orange peel, anchors, lighthouses, military-theme motifs and country flags, plus boat brand logos, text and traced pictures, then preview every needle drop on a 59 by 39 inch sewing area and save DXF or PLT files. Has an English and Spanish switch and an AI helper.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600;700&family=Oswald:wght@700&family=Roboto+Slab:wght@700&family=Pacifico&family=Black+Ops+One&display=swap" rel="stylesheet">
 <style>
@@ -704,6 +704,13 @@ const PAT = (() => {
   const FLAGCACHE = {};
   for (const [code, name, es, pop, ratio, enc] of FLAGDATA) add('flag_' + code.replace('-', ''), name + ' flag', 'flags', pop, {}, [], (w, h) => { const [x0, y0, fw, fh] = fit(w, h, ratio), k = fw / 1000, ls = FLAGCACHE[code] || (FLAGCACHE[code] = flagLines(enc)); return [rectP(x0, y0, x0 + fw, y0 + fh)].concat(ls.map(l => l.map(([x, y]) => [x0 + x * k, y0 + fh - y * k]))); }, 'Bandera de ' + es);
   for (const [id, name, es, ratio, draw, pop] of FL.filter(f => f[0] === 'tx' || f[0] === 'fl')) add('flag_' + id, name + ' flag', 'flags', pop, {}, [], flagOf(ratio, draw), 'Bandera de ' + es);
+  // columns of long hexagons joined by narrow necks; neighbouring columns offset half a hex (Fernando's sample)
+  const hexChain = (w, h, p) => { const P = (p.a + p.g) / 2, A = (p.a - p.g) / 4, s = Math.min(p.b * 0.16, p.b / 2 - 1), L = (p.b - 2 * s) / 2, out = []; let k0 = null, f = false;
+    for (const xc of range(-P, w + P, P, w / 2)) { const k = Math.round((xc - w / 2) / P), sg = k % 2 ? -1 : 1, pts = [];
+      for (const y of range(-p.b, h + p.b, p.b, h / 2)) pts.push([xc + sg * A, y], [xc + sg * A, y + L], [xc - sg * A, y + L + s], [xc - sg * A, y + 2 * L + s], [xc + sg * A, y + p.b]);
+      out.push(f ? pts.reverse() : pts); f = !f; void k0; } return out; };
+  add('hexchain', 'Hex chain channels', 'hex', 1, { a: 1.75 * IN, b: 2.5 * IN, g: IN / 4 }, ['a', 'b', 'g'], hexChain, 'Canales de cadena hexagonal');
+  add('hexchain_h', 'Hex chain channels (horizontal)', 'hex', 0, { a: 1.75 * IN, b: 2.5 * IN, g: IN / 4 }, ['a', 'b', 'g'], (w, h, p) => swapXY(hexChain(h, w, p).map(l => l.map(([x, y]) => [x + (w - h) / 2, y + (h - w) / 2])), w, h), 'Canales de cadena hexagonal (horizontal)');
   // ---- Panels & combos ----
   add('diapleat', 'Diamond centre, side channels', 'combo', 1, { a: 2 * IN, b: 4 * IN }, ['a', 'b'], (w, h, p) => { const x0 = w * 0.25, x1 = w * 0.75; return sideChan(w, h, p.a * 0.75, x0, x1).concat(sub((sw, sh) => diamonds(sw, sh, p.a, p.b, [0]), x0, 0, x1 - x0, h)); }, 'Rombo al centro, canales laterales');
   add('diaband', 'Channels with diamond band', 'combo', 0, { a: 2 * IN, b: 3 * IN }, ['a', 'b'], (w, h, p) => { const y0 = h / 3, y1 = 2 * h / 3, ch = (sw, sh) => family(sw, sh, 90, p.a, sw / 2, sh / 2); return sub(ch, 0, 0, w, y0).concat(sub(ch, 0, y1, w, h - y1), sub((sw, sh) => diamonds(sw, sh, p.a, p.b, [0]), 0, y0, w, y1 - y0), [[[-1, y0], [w + 1, y0]], [[w + 1, y1], [-1, y1]]]); }, 'Canales con franja de rombos');
