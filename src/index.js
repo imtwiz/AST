@@ -1,3 +1,4 @@
+import { shopRoute, sitemap } from './shop.js';
 // Routes the hidden tool subdomain to its folder and serves its save-history API.
 // Everything else is the normal americansoldiertech.com site.
 import { DurableObject } from 'cloudflare:workers';
@@ -68,7 +69,7 @@ async function historyApi(request, env, url) {
 }
 
 export default {
-  async fetch(request, env) {
+  async fetch(request, env, ctx) {
     const url = new URL(request.url);
 
     if (url.hostname === TOOL_HOST) {
@@ -89,6 +90,19 @@ export default {
     if (url.pathname === TOOL_DIR || url.pathname.startsWith(TOOL_DIR + '/')) {
       url.pathname = '/__not-found__';
       return env.ASSETS.fetch(new Request(url, request));
+    }
+
+    if (url.pathname === '/sitemap.xml') {
+      try { return await sitemap(request, env); } catch (e) { return env.ASSETS.fetch(request); }
+    }
+
+    if (url.pathname === '/shop' || url.pathname.startsWith('/shop/')) {
+      try {
+        const res = await shopRoute(request, env, ctx, url);
+        if (res) return res;
+      } catch (e) {
+        return Response.redirect('https://shop.americansoldiertech.com/', 302);
+      }
     }
 
     return env.ASSETS.fetch(request);
