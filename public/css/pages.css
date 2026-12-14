@@ -105,3 +105,9 @@ h1,h2,h3{font-weight:600;line-height:1.2}
 .band h2{font-size:1.6rem}
 footer{border-top:0;color:#AEB9CA;background:#0D1D36}
 .mark-name{font-family:inherit;font-size:.82rem;border-left-color:#DDE2E9}
+:root{--steel:#F5F7FA;--steel-2:#E6EAF0;--rule:#DDE2E9;--brass-ink:#13294B;--muted:#5A6577}
+.bar .btn{white-space:nowrap}
+.mark-name{white-space:nowrap}
+.bar nav{gap:20px}
+@media (max-width:1100px){.mark-name{display:none}}
+a{color:#13294B}
