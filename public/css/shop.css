@@ -37,3 +37,17 @@
 
 @media (max-width:1000px){.pgrid,.cgrid{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media (max-width:640px){.pgrid,.cgrid{grid-template-columns:repeat(2,minmax(0,1fr));gap:22px 14px}.sblock{padding:48px 0}.ct{font-size:1.25rem}.pt{font-size:.92rem}}
+/* Toned-down storefront look */
+.shead .eyebrow{font-family:inherit;font-size:.8rem;letter-spacing:.06em;color:#B3202A}
+.shead h2{font-size:1.65rem}
+.shead h2::after{height:3px;width:40px}
+.sblock{padding:48px 0}
+.sblock.season{background:#F5F7FA;border-bottom:1px solid #DDE2E9}
+.ph{border-bottom:0;border-radius:4px}
+.pc a:hover .ph{border-bottom-color:transparent}
+.pc a:hover img,.cgrid a:hover img{transform:none}
+.pt{font-weight:500}
+.pp{font-weight:600;color:#1A2230}
+.ct{font-family:inherit;font-weight:600;font-size:1.1rem}
+.phero .perks{color:#C9D3E2}
+.phero .perks li::before{background:#C9D3E2}

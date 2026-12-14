@@ -227,3 +227,34 @@ export async function sitemap(request, env) {
   xml = xml.replace('</urlset>', rows.join('\n') + '\n</urlset>');
   return new Response(xml, { headers: { 'content-type': 'application/xml; charset=utf-8', 'cache-control': 'public, max-age=3600' } });
 }
+
+// Homepage: swap the static featured-apparel fallback for live products
+// (the in-season collection first, then the newest designs).
+export async function homeRoute(request, env, ctx, url) {
+  const cache = caches.default;
+  const key = new Request(`${url.origin}/__home_v1`, { method: 'GET' });
+  const hit = await cache.match(key);
+  if (hit) return hit;
+  const res = await env.ASSETS.fetch(request);
+  if (!res.ok || !(res.headers.get('content-type') || '').includes('text/html')) return res;
+  let html = await res.text();
+  const now = new Date();
+  let items = [];
+  for (const c of COLLECTIONS.filter((x) => inSeason(x, now))) {
+    const list = await collectionProducts(c.handle);
+    if (list && list.length) { items = list; break; }
+  }
+  if (items.length < 8) items = items.concat((await newest(12)).filter((p) => !items.some((q) => q.handle === p.handle)));
+  items = items.slice(0, 8);
+  if (items.length >= 4) {
+    const cards = items.map((p, i) => {
+      const u = `${STORE}/products/${encodeURIComponent(p.handle)}`;
+      const price = p.price != null ? `<small>From</small> $${p.price.toFixed(2)}` : '';
+      return `<li class="pc"><a href="${u}"><span class="ph"><img src="${esc(img(p.image, 500))}" srcset="${esc(img(p.image, 400))} 400w, ${esc(img(p.image, 600))} 600w" sizes="(max-width:640px) 50vw, 300px" width="500" height="500" alt="${esc(p.title)} on model" loading="lazy" decoding="async"></span><span class="pt">${esc(p.title)}</span><span class="pp">${price}</span></a></li>`;
+    }).join('');
+    html = html.replace(/<!--FEATURED-->[\s\S]*?<!--\/FEATURED-->/, `<!--FEATURED--><ul class="pgrid">${cards}</ul><!--/FEATURED-->`);
+  }
+  const out = new Response(html, { headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'public, max-age=300', 'x-content-type-options': 'nosniff', 'referrer-policy': 'strict-origin-when-cross-origin' } });
+  if (ctx) ctx.waitUntil(cache.put(key, out.clone()));
+  return out;
+}
