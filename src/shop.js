@@ -2,6 +2,8 @@
 // Products come live from the Shopify store (public products.json), cached at the edge,
 // and are rendered on the server so search engines see every product.
 
+import MODELS from '../public/models.json';
+
 const STORE = 'https://shop.americansoldiertech.com';
 const SITE = 'https://americansoldiertech.com';
 const TTL = 600; // seconds
@@ -27,6 +29,22 @@ export const COLLECTIONS = [
 ];
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+// Same rule as the Shopify theme: a model (person) appears once per page.
+// models.json maps each tee (by title slug) to the person modeling it; when that
+// person is already on the page, the card shows the tee's product shot instead
+// (Printful adds it as the last photo).
+const slugOf = (t) => String(t || '').toLowerCase().replace(/['\u2019]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+
+function dedupe(list, used) {
+  return list.map((p) => {
+    const m = MODELS[slugOf(p.title)];
+    if (!m) return p;
+    if (used.has(m.k) && p.shot) return { ...p, image: p.shot };
+    used.add(m.k);
+    return p;
+  });
+}
 
 function inSeason(c, now) {
   if (!c.from) return false;
@@ -55,6 +73,7 @@ function trim(list) {
       handle: p.handle,
       price: prices.length ? Math.min(...prices) : null,
       image: (p.images && p.images[0] && p.images[0].src) || '',
+      shot: (p.images && p.images.length > 1 && p.images[p.images.length - 1].src) || '',
       created: p.created_at || '',
     };
   });
@@ -81,7 +100,7 @@ async function newest(n) {
 function card(p, eager) {
   const url = `${STORE}/products/${encodeURIComponent(p.handle)}`;
   const price = p.price != null ? `From $${p.price.toFixed(2)}` : '';
-  return `<li class="pc"><a href="${url}"><span class="ph"><img src="${esc(img(p.image, 600))}" srcset="${esc(img(p.image, 400))} 400w, ${esc(img(p.image, 600))} 600w, ${esc(img(p.image, 900))} 900w" sizes="(max-width:600px) 50vw, (max-width:1000px) 33vw, 280px" width="600" height="600" alt="${esc(p.title)} on model" loading="${eager ? 'eager' : 'lazy'}" decoding="async"></span><span class="pt">${esc(p.title)}</span><span class="pp">${price}</span></a></li>`;
+  return `<li class="pc"><a href="${url}"><span class="ph"><img src="${esc(img(p.image, 600))}" srcset="${esc(img(p.image, 400))} 400w, ${esc(img(p.image, 600))} 600w, ${esc(img(p.image, 900))} 900w" sizes="(max-width:600px) 50vw, (max-width:1000px) 33vw, 280px" width="600" height="600" alt="${esc(p.title)}${p.image === p.shot ? '' : ' on model'}" loading="${eager ? 'eager' : 'lazy'}" decoding="async"></span><span class="pt">${esc(p.title)}</span><span class="pp">${price}</span></a></li>`;
 }
 
 function grid(list, eagerCount = 4) {
@@ -115,16 +134,17 @@ async function landing(env, request) {
   const live = COLLECTIONS.map((c, i) => ({ ...c, items: lists[i] || [] })).filter((c) => c.items.length);
   const season = live.filter((c) => inSeason(c, now));
   const fresh = await newest(12);
+  const used = new Set();
 
   let body = '';
   for (const c of season) {
-    body += `<section class="sblock season" aria-labelledby="s-${c.slug}"><div class="wrap"><div class="shead"><p class="eyebrow">IN SEASON</p><h2 id="s-${c.slug}">${esc(c.h1)}</h2><p>${esc(c.intro)}</p></div>${grid(c.items.slice(0, 8))}<p class="more"><a class="btn btn-red" href="/shop/${c.slug}/">See all ${c.items.length} ${esc(c.name)} tees</a></p></div></section>`;
+    body += `<section class="sblock season" aria-labelledby="s-${c.slug}"><div class="wrap"><div class="shead"><p class="eyebrow">IN SEASON</p><h2 id="s-${c.slug}">${esc(c.h1)}</h2><p>${esc(c.intro)}</p></div>${grid(dedupe(c.items.slice(0, 8), used))}<p class="more"><a class="btn btn-red" href="/shop/${c.slug}/">See all ${c.items.length} ${esc(c.name)} tees</a></p></div></section>`;
   }
   body += `<section class="sblock" aria-labelledby="cols-h"><div class="wrap"><div class="shead"><h2 id="cols-h">Shop by collection</h2></div><ul class="cgrid">${live
-    .map((c) => `<li><a href="/shop/${c.slug}/"><span class="ph"><img src="${esc(img(c.items[0].image, 500))}" width="500" height="500" alt="${esc(c.name)} collection" loading="lazy" decoding="async"></span><span class="ct">${esc(c.name)}</span><span class="cn">${c.items.length} ${c.items.length === 1 ? 'design' : 'designs'}</span></a></li>`)
+    .map((c) => `<li><a href="/shop/${c.slug}/"><span class="ph"><img src="${esc(img(dedupe([c.items[0]], used)[0].image, 500))}" width="500" height="500" alt="${esc(c.name)} collection" loading="lazy" decoding="async"></span><span class="ct">${esc(c.name)}</span><span class="cn">${c.items.length} ${c.items.length === 1 ? 'design' : 'designs'}</span></a></li>`)
     .join('')}</ul></div></section>`;
   if (fresh.length) {
-    body += `<section class="sblock alt" aria-labelledby="new-h"><div class="wrap"><div class="shead"><h2 id="new-h">New arrivals</h2></div>${grid(fresh, 0)}<p class="more"><a class="btn btn-navy" href="${STORE}/collections/all">Shop the full catalog</a></p></div></section>`;
+    body += `<section class="sblock alt" aria-labelledby="new-h"><div class="wrap"><div class="shead"><h2 id="new-h">New arrivals</h2></div>${grid(dedupe(fresh, used), 0)}<p class="more"><a class="btn btn-navy" href="${STORE}/collections/all">Shop the full catalog</a></p></div></section>`;
   }
 
   const ld = {
@@ -152,7 +172,7 @@ async function landing(env, request) {
 }
 
 async function collectionPage(env, request, c) {
-  const items = (await collectionProducts(c.handle)) || [];
+  const items = dedupe((await collectionProducts(c.handle)) || [], new Set());
   const body = items.length
     ? `<section class="sblock"><div class="wrap">${grid(items, 8)}<p class="more"><a class="btn btn-navy" href="${STORE}/collections/${c.handle}">Open in the shop</a></p></div></section>`
     : `<section class="sblock"><div class="wrap"><p class="empty">New ${esc(c.name)} designs are on the way. <a href="/shop/">Browse the other collections</a> in the meantime.</p></div></section>`;
@@ -232,7 +252,7 @@ export async function sitemap(request, env) {
 // (the in-season collection first, then the newest designs).
 export async function homeRoute(request, env, ctx, url) {
   const cache = caches.default;
-  const key = new Request(`${url.origin}/__home_v1`, { method: 'GET' });
+  const key = new Request(`${url.origin}/__home_v2`, { method: 'GET' });
   const hit = await cache.match(key);
   if (hit) return hit;
   const res = await env.ASSETS.fetch(request);
@@ -245,12 +265,12 @@ export async function homeRoute(request, env, ctx, url) {
     if (list && list.length) { items = list; break; }
   }
   if (items.length < 8) items = items.concat((await newest(12)).filter((p) => !items.some((q) => q.handle === p.handle)));
-  items = items.slice(0, 8);
+  items = dedupe(items.slice(0, 8), new Set());
   if (items.length >= 4) {
     const cards = items.map((p, i) => {
       const u = `${STORE}/products/${encodeURIComponent(p.handle)}`;
       const price = p.price != null ? `<small>From</small> $${p.price.toFixed(2)}` : '';
-      return `<li class="pc"><a href="${u}"><span class="ph"><img src="${esc(img(p.image, 500))}" srcset="${esc(img(p.image, 400))} 400w, ${esc(img(p.image, 600))} 600w" sizes="(max-width:640px) 50vw, 300px" width="500" height="500" alt="${esc(p.title)} on model" loading="lazy" decoding="async"></span><span class="pt">${esc(p.title)}</span><span class="pp">${price}</span></a></li>`;
+      return `<li class="pc"><a href="${u}"><span class="ph"><img src="${esc(img(p.image, 500))}" srcset="${esc(img(p.image, 400))} 400w, ${esc(img(p.image, 600))} 600w" sizes="(max-width:640px) 50vw, 300px" width="500" height="500" alt="${esc(p.title)}${p.image === p.shot ? '' : ' on model'}" loading="lazy" decoding="async"></span><span class="pt">${esc(p.title)}</span><span class="pp">${price}</span></a></li>`;
     }).join('');
     html = html.replace(/<!--FEATURED-->[\s\S]*?<!--\/FEATURED-->/, `<!--FEATURED--><ul class="pgrid">${cards}</ul><!--/FEATURED-->`);
   }
