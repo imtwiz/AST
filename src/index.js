@@ -1,4 +1,6 @@
 import { shopRoute, sitemap, homeRoute } from './shop.js';
+
+const APPAREL_LIVE = false;
 // Routes the hidden tool subdomain to its folder and serves its save-history API.
 // Everything else is the normal americansoldiertech.com site.
 import { DurableObject } from 'cloudflare:workers';
@@ -92,15 +94,20 @@ export default {
       return env.ASSETS.fetch(new Request(url, request));
     }
 
-    if ((url.pathname === '/' || url.pathname === '/index.html') && request.method === 'GET') {
-      try { return await homeRoute(request, env, ctx, url); } catch (e) { return env.ASSETS.fetch(request); }
-    }
-
-    if (url.pathname === '/sitemap.xml') {
-      try { return await sitemap(request, env); } catch (e) { return env.ASSETS.fetch(request); }
+    // Apparel is hidden for now (Dec 2026): the homepage is served as-is, the
+    // sitemap is the static file, and /shop/ pages go to the TAA catalog.
+    // Set APPAREL_LIVE to true to bring the shop pages back (src/shop.js).
+    if (APPAREL_LIVE) {
+      if ((url.pathname === '/' || url.pathname === '/index.html') && request.method === 'GET') {
+        try { return await homeRoute(request, env, ctx, url); } catch (e) { return env.ASSETS.fetch(request); }
+      }
+      if (url.pathname === '/sitemap.xml') {
+        try { return await sitemap(request, env); } catch (e) { return env.ASSETS.fetch(request); }
+      }
     }
 
     if (url.pathname === '/shop' || url.pathname.startsWith('/shop/')) {
+      if (!APPAREL_LIVE) return Response.redirect(`${url.origin}/catalog/`, 302);
       try {
         const res = await shopRoute(request, env, ctx, url);
         if (res) return res;
