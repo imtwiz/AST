@@ -47,6 +47,8 @@ PAGES = [
     ('gaming', 'gaming', 'Gaming & streaming', 'Streaming gear, controllers, mouse pads, VR and gaming monitors.', ['Streaming gear', 'Mouse pads', 'Controllers', 'VR & AR', 'Gaming monitors', 'PC components', 'Gaming mice', 'Gaming PCs']),
 ]
 SKIP = re.compile(r'headset|headphone|earbud', re.I)
+# Brands Alan says are not TAA compliant, even when a GSA listing says otherwise.
+EXCLUDE_BRANDS = re.compile(r'^acer\b', re.I)
 
 esc = lambda s: html.escape(str(s if s is not None else ''), quote=True)
 
@@ -70,6 +72,8 @@ def load():
         if t.get('TAA status') != 'TAA Compliant':
             continue
         sub, col = t['Sub-category'] or '', t['Store collection'] or ''
+        if EXCLUDE_BRANDS.search(str(t['Brand / supplier'] or '')) or re.match(r'acer\b', str(t['Product'] or ''), re.I):
+            continue
         if SKIP.search(sub) or SKIP.search(t['Product'] or ''):
             skipped += 1
             continue
