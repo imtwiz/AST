@@ -49,6 +49,10 @@ PAGES = [
 SKIP = re.compile(r'headset|headphone|earbud', re.I)
 # Brands Alan says are not TAA compliant, even when a GSA listing says otherwise.
 EXCLUDE_BRANDS = re.compile(r'^acer\b', re.I)
+# SKUs Alan says are not TAA compliant (Dec 18, 2026).
+EXCLUDE_SKUS = {re.sub(r'[^a-z0-9]', '', x.lower()) for x in [
+    'E607709', 'SM-X510NZAAXAR', 'SM-X510NZAEXAR', 'TI-84 PLUS', '84PL/TBL/1L1/A',
+    'TEXNSPIRECX2CAS', 'TEXNSPIRECXII', '567012', 'ACK44827Z']}
 
 esc = lambda s: html.escape(str(s if s is not None else ''), quote=True)
 
@@ -73,6 +77,8 @@ def load():
             continue
         sub, col = t['Sub-category'] or '', t['Store collection'] or ''
         if EXCLUDE_BRANDS.search(str(t['Brand / supplier'] or '')) or re.match(r'acer\b', str(t['Product'] or ''), re.I):
+            continue
+        if re.sub(r'[^a-z0-9]', '', model(t['Model / SKU']).lower()) in EXCLUDE_SKUS:
             continue
         if SKIP.search(sub) or SKIP.search(t['Product'] or ''):
             skipped += 1
