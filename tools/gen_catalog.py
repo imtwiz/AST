@@ -76,7 +76,7 @@ def load():
         if t.get('TAA status') != 'TAA Compliant':
             continue
         sub, col = t['Sub-category'] or '', t['Store collection'] or ''
-        if EXCLUDE_BRANDS.search(str(t['Brand / supplier'] or '')) or re.match(r'acer\b', str(t['Product'] or ''), re.I):
+        if EXCLUDE_BRANDS.search(str(t['Brand / supplier'] or '')):
             continue
         if re.sub(r'[^a-z0-9]', '', model(t['Model / SKU']).lower()) in EXCLUDE_SKUS:
             continue
