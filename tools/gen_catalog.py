@@ -49,6 +49,12 @@ PAGES = [
 SKIP = re.compile(r'headset|headphone|earbud', re.I)
 # Brands Alan says are not TAA compliant, even when a GSA listing says otherwise.
 EXCLUDE_BRANDS = re.compile(r'^acer\b', re.I)
+# Not drop-shippable for a new reseller: AbilityOne-only, partner-certified channels,
+# retailers rather than makers, or direct-from-manufacturer lines with no distributor drop-ship.
+NO_DROPSHIP = re.compile(r'^(AbilityOne|Recycled Firefighter|Global Industrial|Kelly Computer Supply|Crestron|Barco|'
+                         r'Cisco|Juniper|Fortinet|Extreme Networks|Harman / AMX|Steelcase|Jonti-Craft|H\. Wilson|'
+                         r'AFC Industries|Bostontec|Micropac|PsyTechVR|Avocor|Toner Plastics|Saunders|Continuus|'
+                         r'Prestige International|First Base|Durabook|Getac)\b', re.I)
 # SKUs Alan says are not TAA compliant (Dec 18, 2026).
 EXCLUDE_SKUS = {re.sub(r'[^a-z0-9]', '', x.lower()) for x in [
     'E607709', 'SM-X510NZAAXAR', 'SM-X510NZAEXAR', 'TI-84 PLUS', '84PL/TBL/1L1/A',
@@ -76,7 +82,7 @@ def load():
         if t.get('TAA status') != 'TAA Compliant':
             continue
         sub, col = t['Sub-category'] or '', t['Store collection'] or ''
-        if EXCLUDE_BRANDS.search(str(t['Brand / supplier'] or '')):
+        if EXCLUDE_BRANDS.search(str(t['Brand / supplier'] or '')) or NO_DROPSHIP.search(str(t['Brand / supplier'] or '').strip()):
             continue
         if re.sub(r'[^a-z0-9]', '', model(t['Model / SKU']).lower()) in EXCLUDE_SKUS:
             continue
@@ -179,7 +185,7 @@ def page(hdr, ftr, title, desc, canonical, crumbs, h1, intro, body, ld):
 
 
 NOTE = ('<p class="cat-note">Every item here is listed on GSA Advantage, where products must meet the Trade Agreements Act. '
-        'Prices shown are 1% below the lowest public price we found, ship direct from US distribution, and are confirmed '
+        'Prices shown are 1% below the lowest public price we found, ship direct from US distribution (no warehouse stock), and are confirmed '
         'with TAA status and country of origin on your quote. Add items to your quote list and we reply with an itemized quote, '
         'usually within one business day. Volume and public-sector pricing on request.</p>')
 money = lambda v: f'${v:,.2f}' if v else 'Quote'
