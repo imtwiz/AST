@@ -39,3 +39,5 @@ table.items{width:100%;border-collapse:collapse;font-size:.92rem}
 .qfab:hover{background:#951a23}
 @media (max-width:900px){.qwrap{grid-template-columns:1fr}.cat-hero h1{font-size:1.6rem}}
 @media (max-width:640px){.items th:nth-child(2),.items td:nth-child(2){display:none}}
+.items .price{text-align:right;white-space:nowrap;font-weight:600;color:var(--navy)}
+.qtotal{margin-top:12px;font-size:.95rem}

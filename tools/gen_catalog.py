@@ -87,14 +87,48 @@ def load():
         if not page:
             raise SystemExit('unmapped: %r %r' % (col, sub))
         name = re.sub(r'\s+', ' ', str(t['Product'] or '')).strip()
-        items.append({'n': name, 'b': str(t['Brand / supplier'] or '').strip(), 'm': model(t['Model / SKU']), 'p': page})
+        name = re.sub(r'\s*\((GSA price|GSA config)\)', '', name).strip()
+        price = t.get('Lowest US price found')
+        price = float(price) if isinstance(price, (int, float)) and price > 0 else None
+        items.append({'n': name, 'b': str(t['Brand / supplier'] or '').strip(), 'm': model(t['Model / SKU']), 'p': page,
+                      'c': price, 'w': str(t.get('Where found') or '')})
     # drop exact duplicates
+    # Overnight overrides (current lowest public price, drop-ship check) from tools/pricing.json
+    ov = {}
+    pj = os.path.join(os.path.dirname(__file__), 'pricing.json')
+    if os.path.exists(pj):
+        ov = json.load(open(pj))
+    norm = lambda x: re.sub(r'[^a-z0-9]', '', x.lower())
+    # GSA contractors often list a product under their own prefixed SKU (VEW-, JAB-, TAA-).
+    # Keep the manufacturer SKU and drop the prefixed copy when both exist.
+    base = {(i['b'].lower(), norm(i['m'])) for i in items}
+    unpre = lambda i: (lambda m: norm(m.group(1)) if m and (i['b'].lower(), norm(m.group(1))) in base else norm(i['m']))(re.match(r'^[A-Z]{2,4}-(.+)$', i['m']))
+    minp = {}
+    for i in items:
+        if i['c']:
+            k = (i['b'].lower(), unpre(i))
+            minp[k] = min(minp.get(k, 1e12), i['c'])
+    for i in items:
+        i['c'] = minp.get((i['b'].lower(), unpre(i)), i['c'])
     seen, out = set(), []
     for i in items:
-        k = (i['b'].lower(), i['m'].lower() or i['n'].lower())
+        m = re.match(r'^[A-Z]{2,4}-(.+)$', i['m'])
+        if m and (i['b'].lower(), norm(m.group(1))) in base:
+            continue
+        k = (i['b'].lower(), norm(i['m']) or i['n'].lower())
         if k in seen:
             continue
         seen.add(k)
+        o = ov.get(norm(i['m']))
+        if o:
+            if o.get('drop') is False:      # not available through drop-ship distribution
+                continue
+            if o.get('cost'):
+                i['c'] = o['cost']
+        # Sell price: 1% under the lowest public price found (Alan's rule; Amazon checked when available)
+        if o and o.get('amazon'):
+            i['c'] = min(i['c'] or 1e9, o['amazon'])
+        i['s'] = round(i['c'] * 0.99, 2) if i.get('c') else None
         out.append(i)
     return out, skipped
 
@@ -117,8 +151,8 @@ def head(title, desc, canonical):
 <meta property="og:description" content="{esc(desc)}">
 <meta property="og:url" content="{canonical}">
 <meta property="og:image" content="{SITE}/images/og-ast.jpg">
-<link rel="stylesheet" href="/css/store.css?v=4">
-<link rel="stylesheet" href="/catalog/catalog.css?v=1">
+<link rel="stylesheet" href="/css/store.css?v=5">
+<link rel="stylesheet" href="/catalog/catalog.css?v=2">
 '''
 
 
@@ -140,13 +174,15 @@ def page(hdr, ftr, title, desc, canonical, crumbs, h1, intro, body, ld):
             f'<section class="cat-hero"><div class="wrap"><nav class="crumbs" aria-label="Breadcrumb">{crumbs}</nav><h1>{esc(h1)}</h1><p>{intro}</p></div></section>\n' +
             body + '\n</main>\n' + ftr +
             '\n<a class="qfab" href="/catalog/quote/" id="qfab" hidden>Quote list (<span id="qcount">0</span>)</a>\n'
-            '<script src="/catalog/catalog.js?v=1" defer></script>\n'
+            '<script src="/catalog/catalog.js?v=2" defer></script>\n'
             '<script>document.getElementById("yr").textContent=new Date().getFullYear();</script>\n</body>\n</html>\n')
 
 
 NOTE = ('<p class="cat-note">Every item here is listed on GSA Advantage, where products must meet the Trade Agreements Act. '
-        'We confirm TAA status, country of origin, availability and your price on the quote. No prices are shown online: '
-        'add items to your quote list and we reply with an itemized quote, usually within one business day.</p>')
+        'Prices shown are 1% below the lowest public price we found, ship direct from US distribution, and are confirmed '
+        'with TAA status and country of origin on your quote. Add items to your quote list and we reply with an itemized quote, '
+        'usually within one business day. Volume and public-sector pricing on request.</p>')
+money = lambda v: f'${v:,.2f}' if v else 'Quote'
 
 
 def main():
@@ -170,14 +206,14 @@ def main():
             continue
         brands = sorted({i['b'] for i in lst if i['b']}, key=str.lower)
         rows = '\n'.join(
-            f'<tr><td><span class="pn">{esc(i["n"])}</span></td><td>{esc(i["b"])}</td><td class="sku">{esc(i["m"])}</td>'
-            f'<td><button type="button" class="addq" data-n="{esc(i["n"])}" data-b="{esc(i["b"])}" data-m="{esc(i["m"])}">Add to quote</button></td></tr>'
+            f'<tr><td><span class="pn">{esc(i["n"])}</span></td><td>{esc(i["b"])}</td><td class="sku">{esc(i["m"])}</td><td class="price">{money(i["s"])}</td>'
+            f'<td><button type="button" class="addq" data-n="{esc(i["n"])}" data-b="{esc(i["b"])}" data-m="{esc(i["m"])}" data-p="{i["s"] or ""}">Add to quote</button></td></tr>'
             for i in lst)
         opts = ''.join(f'<option>{esc(b)}</option>' for b in brands)
         body = (f'<section class="cat-list"><div class="wrap">{NOTE}'
                 f'<div class="cat-tools"><label class="sr" for="flt">Filter this list</label><input id="flt" type="search" placeholder="Filter {len(lst)} items by name, brand or model">'
                 f'<label class="sr" for="brand">Brand</label><select id="brand"><option value="">All brands</option>{opts}</select><span id="shown">{len(lst)} items</span></div>'
-                f'<div class="tbl"><table class="items"><thead><tr><th>Product</th><th>Brand</th><th>Model / SKU</th><th><span class="sr">Quote</span></th></tr></thead><tbody>\n{rows}\n</tbody></table></div>'
+                f'<div class="tbl"><table class="items"><thead><tr><th>Product</th><th>Brand</th><th>Model / SKU</th><th class="price">Price</th><th><span class="sr">Quote</span></th></tr></thead><tbody>\n{rows}\n</tbody></table></div>'
                 f'</div></section>')
         canonical = f'{SITE}/catalog/{slug}/'
         ld = {'@context': 'https://schema.org', '@graph': [
@@ -185,7 +221,13 @@ def main():
             {'@type': 'BreadcrumbList', 'itemListElement': [
                 {'@type': 'ListItem', 'position': 1, 'name': 'Home', 'item': f'{SITE}/'},
                 {'@type': 'ListItem', 'position': 2, 'name': 'TAA catalog', 'item': f'{SITE}/catalog/'},
-                {'@type': 'ListItem', 'position': 3, 'name': title, 'item': canonical}]}]}
+                {'@type': 'ListItem', 'position': 3, 'name': title, 'item': canonical}]},
+            {'@type': 'ItemList', 'name': f'TAA-compliant {title}', 'numberOfItems': len(lst), 'itemListElement': [
+                {'@type': 'ListItem', 'position': k + 1, 'item': {'@type': 'Product', 'name': i['n'], 'sku': i['m'], 'mpn': i['m'],
+                 'brand': {'@type': 'Brand', 'name': i['b']},
+                 **({'offers': {'@type': 'Offer', 'price': f"{i['s']:.2f}", 'priceCurrency': 'USD', 'url': canonical,
+                                'seller': {'@id': f'{SITE}/#org'}}} if i['s'] else {})}}
+                for k, i in enumerate(lst)]}]}
         out = page(hdr, ftr, f'TAA-Compliant {title} | AST LLC', f'{len(lst)} TAA-compliant {title.lower()} from {", ".join(brands[:4])} and more. Request a quote from veteran-owned AST LLC.',
                    canonical, f'<a href="/">Home</a> / <a href="/catalog/">TAA catalog</a> / <a href="/catalog/#{g}">{esc(gname[g])}</a>',
                    f'TAA-compliant {title.lower()}', esc(blurb) + f' {len(lst)} items from {len(brands)} brands.', body, ld)
@@ -240,7 +282,7 @@ def main():
 
     # search data
     titles = {p[0]: p[2] for p in PAGES}
-    json.dump([[i['n'], i['b'], i['m'], i['p']] for i in items] + [titles], open(os.path.join(base, 'items.json'), 'w'), separators=(',', ':'))
+    json.dump([[i['n'], i['b'], i['m'], i['p'], i['s']] for i in items] + [titles], open(os.path.join(base, 'items.json'), 'w'), separators=(',', ':'))
 
     # sitemap
     sm = os.path.join(ROOT, 'sitemap.xml')
