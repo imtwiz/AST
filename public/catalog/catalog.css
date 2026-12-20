@@ -41,3 +41,6 @@ table.items{width:100%;border-collapse:collapse;font-size:.92rem}
 @media (max-width:640px){.items th:nth-child(2),.items td:nth-child(2){display:none}}
 .items .price{text-align:right;white-space:nowrap;font-weight:600;color:var(--navy)}
 .qtotal{margin-top:12px;font-size:.95rem}
+.ch-grid{display:grid;grid-template-columns:minmax(0,1fr) 260px;gap:32px;align-items:center}
+.ch-grid img{width:100%;height:auto;border-radius:10px}
+@media (max-width:700px){.ch-grid{grid-template-columns:1fr}.ch-grid img{display:none}}

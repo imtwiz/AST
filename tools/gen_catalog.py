@@ -157,8 +157,8 @@ def head(title, desc, canonical):
 <meta property="og:description" content="{esc(desc)}">
 <meta property="og:url" content="{canonical}">
 <meta property="og:image" content="{SITE}/images/og-ast.jpg">
-<link rel="stylesheet" href="/css/store.css?v=5">
-<link rel="stylesheet" href="/catalog/catalog.css?v=2">
+<link rel="stylesheet" href="/css/store.css?v=6">
+<link rel="stylesheet" href="/catalog/catalog.css?v=3">
 '''
 
 
@@ -173,22 +173,27 @@ def chrome(index_html):
     return hdr, ftr
 
 
-def page(hdr, ftr, title, desc, canonical, crumbs, h1, intro, body, ld):
+def page(hdr, ftr, title, desc, canonical, crumbs, h1, intro, body, ld, img=None):
     return (head(title, desc, canonical) +
             f'<script type="application/ld+json">{json.dumps(ld).replace("</", "<\\/")}</script>\n</head>\n<body>\n' +
             hdr + '\n<main>\n' +
-            f'<section class="cat-hero"><div class="wrap"><nav class="crumbs" aria-label="Breadcrumb">{crumbs}</nav><h1>{esc(h1)}</h1><p>{intro}</p></div></section>\n' +
+            f'<section class="cat-hero"><div class="wrap ch-grid"><div><nav class="crumbs" aria-label="Breadcrumb">{crumbs}</nav><h1>{esc(h1)}</h1><p>{intro}</p></div>' + (f'<img src="/images/tech/{img}.svg" alt="" width="400" height="300">' if img else '') + '</div></section>\n' +
             body + '\n</main>\n' + ftr +
             '\n<a class="qfab" href="/catalog/quote/" id="qfab" hidden>Quote list (<span id="qcount">0</span>)</a>\n'
             '<script src="/catalog/catalog.js?v=2" defer></script>\n'
             '<script>document.getElementById("yr").textContent=new Date().getFullYear();</script>\n</body>\n</html>\n')
 
 
-NOTE = ('<p class="cat-note">Every item here is listed on GSA Advantage, where products must meet the Trade Agreements Act. '
-        'Prices shown are 1% below the lowest public price we found, ship direct from US distribution (no warehouse stock), and are confirmed '
-        'with TAA status and country of origin on your quote. Add items to your quote list and we reply with an itemized quote, '
-        'usually within one business day. Volume and public-sector pricing on request.</p>')
+NOTE = ('<p class="cat-note">Every item is TAA-compliant, listed on GSA Advantage and ships direct. '
+        'Prices are 1% below the lowest public price we found. Volume pricing on request.</p>')
 money = lambda v: f'${v:,.2f}' if v else 'Quote'
+
+
+IMG = {'computers': 'laptop', 'monitors': 'display', 'storage-memory': 'storage', 'docks-cables': 'storage', 'keyboards-mice': 'peripherals',
+       'printers': 'peripherals', 'cases-bags': 'security', 'security-ergonomics': 'security', 'networking': 'network', 'charging-carts': 'cart',
+       'ups-surge': 'power', 'chargers-cables': 'power', 'displays': 'display', 'projectors': 'projector', 'conferencing': 'videobar',
+       'microphones': 'mic', 'speakers': 'speaker', 'document-cameras': 'doccam', 'av-carts-mounts': 'cart', 'tablet-cases': 'rugged',
+       'tablet-stands': 'rugged', 'gaming': 'peripherals'}
 
 
 def main():
@@ -236,7 +241,7 @@ def main():
                 for k, i in enumerate(lst)]}]}
         out = page(hdr, ftr, f'TAA-Compliant {title} | AST LLC', f'{len(lst)} TAA-compliant {title.lower()} from {", ".join(brands[:4])} and more. Request a quote from veteran-owned AST LLC.',
                    canonical, f'<a href="/">Home</a> / <a href="/catalog/">TAA catalog</a> / <a href="/catalog/#{g}">{esc(gname[g])}</a>',
-                   f'TAA-compliant {title.lower()}', esc(blurb) + f' {len(lst)} items from {len(brands)} brands.', body, ld)
+                   f'TAA-compliant {title.lower()}', f'{len(lst)} items from {len(brands)} brands, priced and ready to ship.', body, ld, IMG.get(slug))
         d = os.path.join(base, slug)
         os.makedirs(d, exist_ok=True)
         open(os.path.join(d, 'index.html'), 'w').write(out)
@@ -246,10 +251,10 @@ def main():
     secs = ''
     for g, gtitle, gblurb in GROUPS:
         tiles = ''.join(
-            f'<li><a href="/catalog/{slug}/"><strong>{esc(title)}</strong><span>{len(bypage[slug])} items</span></a></li>'
+            f'<li><a href="/catalog/{slug}/"><img src="/images/tech/{IMG.get(slug, "laptop")}.svg" alt="" width="400" height="300" loading="lazy"><strong>{esc(title)}</strong><span>{len(bypage[slug])} items</span></a></li>'
             for slug, gg, title, blurb, subs in PAGES if gg == g and bypage[slug])
         n = sum(len(bypage[p[0]]) for p in PAGES if p[1] == g)
-        secs += f'<section class="cat-group" id="{g}"><div class="wrap"><div class="sec-head"><h2>{esc(gtitle)}</h2><span>{n} items</span></div><p class="gblurb">{esc(gblurb)}</p><ul class="cat-grid">{tiles}</ul></div></section>\n'
+        secs += f'<section class="cat-group" id="{g}"><div class="wrap"><div class="sec-head"><h2>{esc(gtitle)}</h2><span>{n} items</span></div><ul class="cat-grid pic">{tiles}</ul></div></section>\n'
     body = (f'<section class="cat-search"><div class="wrap">{NOTE}'
             f'<form class="csearch" id="csearch" role="search"><label class="sr" for="cq">Search the TAA catalog</label>'
             f'<input id="cq" name="q" type="search" placeholder="Search {len(items):,} items by product, brand or model"><button class="btn btn-primary" type="submit">Search</button></form>'
@@ -263,7 +268,7 @@ def main():
                f'Browse {len(items):,} TAA-compliant technology products for government, education and business. Build a quote list and get itemized pricing from veteran-owned AST LLC.',
                canonical, '<a href="/">Home</a> / <span aria-current="page">TAA catalog</span>',
                'TAA-compliant technology catalog',
-               f'{len(items):,} products for contracts and policies that require Trade Agreements Act compliance. Browse by category, add items to your quote list, and we send back an itemized quote with your pricing.', body, ld)
+               f'{len(items):,} products, priced and shipped direct.', body, ld)
     open(os.path.join(base, 'index.html'), 'w').write(out)
     urls.insert(0, canonical)
 
