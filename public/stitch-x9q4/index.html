@@ -265,6 +265,7 @@ label.chk input{width:22px;height:22px;accent-color:var(--mat)}
     <div class="in save">
       <label class="f"><span class="lab" data-t>Pattern name</span><input id="name" value=""></label>
       <label><span class="lab" data-t>Start sewing at</span><select id="seq"><option value="drawn" data-t>The order it was drawn</option><option value="bl" data-t>Bottom-left corner (shortest route)</option><option value="br" data-t>Bottom-right corner (shortest route)</option><option value="tl" data-t>Top-left corner (shortest route)</option><option value="tr" data-t>Top-right corner (shortest route)</option></select></label>
+      <label class="chk"><input type="checkbox" id="joinSeams" checked> <span data-t>Longest seams (join touching lines, fewest thread cuts)</span></label>
       <div class="row" style="margin-top:0"><button class="btn pri big" id="sendUsb" data-t>Send to USB stick</button><button class="btn alt big" id="saveDsr" data-t>Save DSR file</button></div>
       <p class="mute"><span id="usbStat"></span> <button type="button" class="btn sm" id="usbPick" hidden data-t>Change USB stick</button></p>
       <div class="row" style="margin-top:0"><button class="btn alt big" id="saveDxf" data-t>Save DXF file</button><button class="btn alt big" id="savePlt" data-t>Save PLT file</button></div>
@@ -888,7 +889,59 @@ function fileGeom(){const F=S.file;if(!F||!F.paths||!F.paths.length)return[];
  let x0=Infinity,y0=Infinity,x1=-Infinity,y1=-Infinity;for(const p of F.paths)for(const [x,y] of p){x0=Math.min(x0,x);x1=Math.max(x1,x);y0=Math.min(y0,y);y1=Math.max(y1,y)}
  const mx=(x0+x1)/2,my=(y0+y1)/2;S.w=x1-x0;S.h=y1-y0;
  return F.paths.map(p=>({raw:!!F.raw,closed:p.length>2&&p[0][0]===p[p.length-1][0]&&p[0][1]===p[p.length-1][1],pts:p.map(([x,y])=>[S.cx+(S.flipx?mx-x:x-mx),S.cy+(S.flipy?my-y:y-my)])}))}
-function orderPaths(paths){const m=S.seq||'drawn';if(m==='drawn'||paths.length<2)return paths;
+/* Longest seams: break every line where it touches or crosses another (border included), drop doubled pieces, then walk
+   the network taking the straightest way on at each junction. Touching lines become one long seam, like AutoSew's rows. */
+let JOINC={sig:'',out:null};
+function joinPaths(paths){
+ const raw=paths.filter(p=>p.raw||p.pts.length<2),src=paths.filter(p=>!p.raw&&p.pts.length>1);if(src.length<2)return paths;
+ let sig=src.length+':';{let a=0;for(const p of src)for(const [x,y] of p.pts)a+=x*1.7+y*3.1;sig+=a.toFixed(4)}
+ if(JOINC.sig===sig)return JOINC.out.concat(raw);
+ const segs=[];for(const p of src)for(let i=1;i<p.pts.length;i++){const a=p.pts[i-1],b=p.pts[i];if(Math.hypot(b[0]-a[0],b[1]-a[1])>1e-6)segs.push({a,b,t:[0,1]})}
+ const C=25,grid=new Map(),cell=(x,y)=>Math.floor(x/C)+','+Math.floor(y/C),TOL=0.05;
+ segs.forEach((g,i)=>{const x0=Math.min(g.a[0],g.b[0])-TOL,x1=Math.max(g.a[0],g.b[0])+TOL,y0=Math.min(g.a[1],g.b[1])-TOL,y1=Math.max(g.a[1],g.b[1])+TOL;
+  for(let cx=Math.floor(x0/C);cx<=Math.floor(x1/C);cx++)for(let cy=Math.floor(y0/C);cy<=Math.floor(y1/C);cy++){const k=cx+','+cy;if(!grid.has(k))grid.set(k,[]);grid.get(k).push(i)}});
+ const cr=(ax,ay,bx,by)=>ax*by-ay*bx,done=new Set();
+ for(const list of grid.values())for(let m=0;m<list.length;m++)for(let n=m+1;n<list.length;n++){const i=list[m],j=list[n],key=i<j?i*1e6+j:j*1e6+i;if(done.has(key))continue;done.add(key);
+  const A=segs[i],B=segs[j],rx=A.b[0]-A.a[0],ry=A.b[1]-A.a[1],sx=B.b[0]-B.a[0],sy=B.b[1]-B.a[1],la=Math.hypot(rx,ry),lb=Math.hypot(sx,sy),qx=B.a[0]-A.a[0],qy=B.a[1]-A.a[1],d=cr(rx,ry,sx,sy);
+  const ea=TOL/la,eb=TOL/lb,add=(g,t,e)=>{if(t>e&&t<1-e)g.t.push(t)};
+  if(Math.abs(d)<1e-9*la*lb){ if(Math.abs(cr(qx,qy,rx,ry))/la>TOL)continue; // parallel, apart
+   const pa=(x,y)=>((x-A.a[0])*rx+(y-A.a[1])*ry)/(la*la),pb=(x,y)=>((x-B.a[0])*sx+(y-B.a[1])*sy)/(lb*lb);
+   add(A,pa(...B.a),ea);add(A,pa(...B.b),ea);add(B,pb(...A.a),eb);add(B,pb(...A.b),eb);continue}
+  const t=cr(qx,qy,sx,sy)/d,u=cr(qx,qy,rx,ry)/d;if(t<-ea||t>1+ea||u<-eb||u>1+eb)continue;add(A,t,ea);add(B,u,eb)}
+ const nodes=[],ng=new Map(),nid=(x,y)=>{const gx=Math.round(x*10),gy=Math.round(y*10);for(let a=-1;a<=1;a++)for(let b=-1;b<=1;b++){const l=ng.get((gx+a)+','+(gy+b));if(l)for(const k of l){const q=nodes[k].p;if(Math.abs(q[0]-x)<=0.06&&Math.abs(q[1]-y)<=0.06)return k}}
+  const k=nodes.length;nodes.push({p:[x,y],e:[]});const gk=gx+','+gy;if(!ng.has(gk))ng.set(gk,[]);ng.get(gk).push(k);return k};
+ const seen=new Set();
+ for(const g of segs){const ts=[...new Set(g.t.map(v=>Math.min(1,Math.max(0,v))))].sort((a,b)=>a-b);let prev=null;
+  for(const t of ts){const k=nid(g.a[0]+(g.b[0]-g.a[0])*t,g.a[1]+(g.b[1]-g.a[1])*t);if(prev!==null&&prev!==k){const ek=prev<k?prev+'_'+k:k+'_'+prev;if(!seen.has(ek)){seen.add(ek);const e={a:prev,b:k,u:false};nodes[prev].e.push(e);nodes[k].e.push(e)}}prev=k}}
+ const oth=(e,k)=>e.a===k?e.b:e.a,dir=(k1,k2)=>{const p=nodes[k1].p,q=nodes[k2].p;return Math.atan2(q[1]-p[1],q[0]-p[0])};
+ // Fewest seams possible: pair up the odd junctions with invisible links, run one Euler tour per connected piece
+ // (always taking the straightest real line on), then cut the tour at the invisible links.
+ const comp=new Array(nodes.length).fill(-1);let nc=0;
+ for(let s0=0;s0<nodes.length;s0++){if(comp[s0]>=0||!nodes[s0].e.length)continue;const st=[s0];comp[s0]=nc;while(st.length){const k=st.pop();for(const e of nodes[k].e){const n=oth(e,k);if(comp[n]<0){comp[n]=nc;st.push(n)}}}nc++}
+ const trs=[];
+ for(let c=0;c<nc;c++){const ks=[];for(let k=0;k<nodes.length;k++)if(comp[k]===c)ks.push(k);
+  const odd=ks.filter(k=>nodes[k].e.length%2).sort((p,q)=>nodes[p].p[0]-nodes[q].p[0]||nodes[p].p[1]-nodes[q].p[1]);
+  const used=new Set();for(const a of odd){if(used.has(a))continue;used.add(a);let b=-1,bd=Infinity;for(const q of odd)if(!used.has(q)){const d=(nodes[a].p[0]-nodes[q].p[0])**2+(nodes[a].p[1]-nodes[q].p[1])**2;if(d<bd){bd=d;b=q}}
+   if(b>=0){used.add(b);const e={a,b,u:false,v:true};nodes[a].e.push(e);nodes[b].e.push(e)}}
+  let start=odd.length?odd[0]:ks.reduce((m,k)=>nodes[k].p[0]<nodes[m].p[0]||(nodes[k].p[0]===nodes[m].p[0]&&nodes[k].p[1]<nodes[m].p[1])?k:m,ks[0]);
+  // iterative Hierholzer; stack holds [node, edge used to arrive]
+  const stack=[[start,null,null]],circ=[];
+  while(stack.length){const [k,ein,h]=stack[stack.length-1];const c2=nodes[k].e.filter(e=>!e.u);
+   if(!c2.length){circ.push(stack.pop());continue}
+   let e=null,bd=9;for(const f of c2){if(f.v)continue;let d=h===null?0:Math.abs(dir(k,oth(f,k))-h);if(d>Math.PI)d=2*Math.PI-d;if(d<bd-1e-9){bd=d;e=f}}
+   if(!e)e=c2[0];e.u=true;const n=oth(e,k);stack.push([n,e,e.v?null:dir(k,n)])}
+  circ.reverse(); // node sequence with arriving edges
+  let cur=[nodes[circ[0][0]].p];
+  for(let m=1;m<circ.length;m++){const [k,e]=circ[m];if(e&&e.v){if(cur.length>1)trs.push(cur);cur=[nodes[k].p]}else cur.push(nodes[k].p)}
+  if(cur.length>1)trs.push(cur)}
+ const out=[];
+ for(const tr of trs){
+  // drop needless points on straight runs so stitching stays even
+  const pts=[tr[0]];for(let i=1;i<tr.length-1;i++){const a=pts[pts.length-1],b=tr[i],c=tr[i+1];if(Math.abs(cr(b[0]-a[0],b[1]-a[1],c[0]-b[0],c[1]-b[1]))>1e-6*Math.hypot(b[0]-a[0],b[1]-a[1])*Math.hypot(c[0]-b[0],c[1]-b[1])||((b[0]-a[0])*(c[0]-b[0])+(b[1]-a[1])*(c[1]-b[1]))<0)pts.push(b)}pts.push(tr[tr.length-1]);
+  out.push({pts,closed:pts.length>3&&Math.hypot(pts[0][0]-pts[pts.length-1][0],pts[0][1]-pts[pts.length-1][1])<0.1})}
+ if(out.length>=src.length){JOINC={sig,out:src};return paths}
+ JOINC={sig,out};return out.concat(raw)}
+function orderPaths(paths){if(S.join!==false)paths=joinPaths(paths);const m=S.seq||'drawn';if(m==='drawn'||paths.length<2)return paths;
  let x0=Infinity,y0=Infinity,x1=-Infinity,y1=-Infinity;for(const p of paths)for(const [x,y] of p.pts){x0=Math.min(x0,x);x1=Math.max(x1,x);y0=Math.min(y0,y);y1=Math.max(y1,y)}
  let at=[m[1]==='l'?x0:x1,m[0]==='b'?y0:y1];const left=paths.slice(),out=[];
  while(left.length){let bi=0,bj=0,br=false,bd=Infinity;
@@ -1139,7 +1192,7 @@ async function save(ext){
 }
 async function copyText(t,msg){try{await navigator.clipboard.writeText(t);toast(msg)}catch(e){toast(tr('Could not copy here.'))}}
 let nameTouched=false;$('name').addEventListener('input',()=>{nameTouched=!!$('name').value.trim()});
-$('saveDxf').onclick=()=>save('dxf');$('saveDsr').onclick=()=>save('dsr');$('sendUsb').onclick=sendUsb;$('usbPick').onclick=()=>sendUsb(true);usbInit();$('openCad').onclick=()=>$('cadFile').click();$('cadFile').addEventListener('change',e=>{openCad(e.target.files[0]);e.target.value=''});$('seq').value=S.seq||'drawn';$('seq').addEventListener('change',e=>{S.seq=e.target.value;S.startAt=0;draw()});$('savePlt').onclick=()=>save('plt');
+$('saveDxf').onclick=()=>save('dxf');$('saveDsr').onclick=()=>save('dsr');$('sendUsb').onclick=sendUsb;$('usbPick').onclick=()=>sendUsb(true);usbInit();$('openCad').onclick=()=>$('cadFile').click();$('cadFile').addEventListener('change',e=>{openCad(e.target.files[0]);e.target.value=''});$('seq').value=S.seq||'drawn';$('joinSeams').checked=S.join!==false;$('joinSeams').addEventListener('change',e=>{S.join=e.target.checked;S.startAt=0;draw()});$('seq').addEventListener('change',e=>{S.seq=e.target.value;S.startAt=0;draw()});$('savePlt').onclick=()=>save('plt');
 $('copy').onclick=()=>{if(empty())return toast(tr('Nothing to copy yet.'));histRecord('dxf',fname('dxf'));copyText(dxf(),tr('Copied. Paste into Notepad and save as')+' '+fname('dxf')+' '+tr('(choose "All files").'))};
 
 /* ---------- kept patterns ---------- */
@@ -1457,6 +1510,7 @@ $('txtEdit').addEventListener('change',e=>{if(e.target.matches('[data-tstep]')){
 $('txtEdit').addEventListener('click',e=>{const b=e.target.closest('[data-tx]'),it=S.texts[S.selT];if(!b||!it)return;const a=b.dataset.tx;
  if(a==='cx')it.cx=FW/2;if(a==='cy')it.cy=FH/2;if(a==='dup'){const n=newText(it.str,{...it,cy:it.cy-it.h*1.5});n.p=it.p;n.ar=it.ar;S.selT=S.texts.length-1}if(a==='del'){S.texts.splice(S.selT,1);S.selT=-1}renderTexts();draw()});
 const ES={
+"Longest seams (join touching lines, fewest thread cuts)":"Costuras más largas (une líneas que se tocan, menos cortes de hilo)",
 "Designs":"Diseños",
 "Every design starts at 55 × 39 in, centered. Change the width or height any time.":"Cada diseño empieza en 55 × 39 pulg., centrado. Cambia el ancho o el alto cuando quieras.",
 "The canvas is 65 × 49 in. Keep every stitch inside the machine area (59 × 39 in); the app warns you if it goes outside.":"El lienzo mide 65 × 49 pulg. Mantén cada puntada dentro del área de la máquina (59 × 39 pulg.); la app te avisa si se sale.",
