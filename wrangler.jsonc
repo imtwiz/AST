@@ -15,7 +15,6 @@
     { "pattern": "tarponspringsupholstery.com", "custom_domain": true },
     { "pattern": "www.tarponspringsupholstery.com", "custom_domain": true }
   ],
-  "kv_namespaces": [ { "binding": "UCU_MEDIA", "id": "f7544a970d5a4253ad38d898bbe1cfe2" } ],
   "durable_objects": { "bindings": [ { "name": "HISTORY", "class_name": "StitchHistory" } ] },
   "migrations": [ { "tag": "v1", "new_sqlite_classes": [ "StitchHistory" ] } ],
   "workers_dev": true
