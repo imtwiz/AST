@@ -1010,7 +1010,8 @@ function typewriterOrder(paths){const raw=paths.filter(p=>p.raw),src=paths.filte
     if(cur&&cb===k)cur.push(Q);else{cur=[P,Q];cb=k;bands[k].push(cur)}}}}
  const out=[];
  for(const row of bands){if(!row.length)continue;
-  const o=row.map(q=>{const a=q[0],z=q[q.length-1];if(z[0]<a[0]-1e-6||(Math.abs(z[0]-a[0])<=1e-6&&z[1]>a[1]))q=q.slice().reverse();let l=Infinity,t=-Infinity;for(const [x,y] of q){l=Math.min(l,x);t=Math.max(t,y)}return {q,l,t}});
+  // left to right; a straight-up-and-down piece is sewn upward, never down
+  const o=row.map(q=>{const a=q[0],z=q[q.length-1];if(z[0]<a[0]-1e-6||(Math.abs(z[0]-a[0])<=1e-6&&z[1]<a[1]))q=q.slice().reverse();let l=Infinity,t=-Infinity;for(const [x,y] of q){l=Math.min(l,x);t=Math.max(t,y)}return {q,l,t}});
   o.sort((a,b)=>a.l-b.l||b.t-a.t);let cur=null;
   for(const r of o){// no zigzags: a piece only joins the next one when they run on in the same direction (one straight line)
    const s0=r.q[0];if(cur){const e=cur[cur.length-1],p0=cur[cur.length-2],d1=Math.atan2(e[1]-p0[1],e[0]-p0[0]),d2=Math.atan2(r.q[1][1]-s0[1],r.q[1][0]-s0[0]);let dd=Math.abs(d1-d2);if(dd>Math.PI)dd=2*Math.PI-dd;
