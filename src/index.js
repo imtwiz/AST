@@ -6,6 +6,9 @@ const APPAREL_LIVE = false;
 import { DurableObject } from 'cloudflare:workers';
 
 const TOOL_HOST = 'unique.americansoldiertech.com';
+// Unique Custom Upholstery business site (Fernando). Preview host now; add uniquecustomupholstery.com here once its DNS is on Cloudflare.
+const UCU_HOSTS = ['upholstery.americansoldiertech.com'];
+const UCU_DIR = '/ucu';
 const TOOL_DIR = '/stitch-x9q4';
 const MAX_BODY = 400000; // bytes per saved record
 const MAX_ROWS = 2000;   // oldest records are trimmed past this
@@ -74,6 +77,17 @@ export default {
   async fetch(request, env, ctx) {
     const url = new URL(request.url);
 
+    if (UCU_HOSTS.includes(url.hostname)) {
+      if (url.pathname === '/robots.txt') return new Response('User-agent: *\nDisallow: /\n', { headers: { 'content-type': 'text/plain; charset=utf-8' } });
+      url.pathname = UCU_DIR + url.pathname;
+      const res = await env.ASSETS.fetch(new Request(url, request));
+      const out = new Response(res.body, res);
+      const loc = out.headers.get('Location');
+      if (loc && loc.startsWith(UCU_DIR)) out.headers.set('Location', loc.slice(UCU_DIR.length) || '/');
+      out.headers.set('X-Robots-Tag', 'noindex, nofollow'); // preview address only
+      return out;
+    }
+
     if (url.hostname === TOOL_HOST) {
       if (url.pathname === '/api/history') return historyApi(request, env, url);
       if (url.pathname === '/robots.txt') {
@@ -88,8 +102,8 @@ export default {
       return out;
     }
 
-    // Keep the tool off the main domain.
-    if (url.pathname === TOOL_DIR || url.pathname.startsWith(TOOL_DIR + '/')) {
+    // Keep the tool and the upholstery site off the main domain.
+    if (url.pathname === TOOL_DIR || url.pathname.startsWith(TOOL_DIR + '/') || url.pathname === UCU_DIR || url.pathname.startsWith(UCU_DIR + '/')) {
       url.pathname = '/__not-found__';
       return env.ASSETS.fetch(new Request(url, request));
     }
