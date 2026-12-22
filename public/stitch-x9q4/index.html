@@ -160,6 +160,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
       <svg id="board" viewBox="-52 -24 976 648" aria-label="Sewing field preview"></svg>
       <div class="warn" id="warn" data-t>Part of this pattern runs off the sewing field. Make it smaller or move it.</div>
       <div class="stats"><span id="stats" class="st"></span></div>
+      <div class="row" style="margin-top:8px;align-items:center;gap:10px;flex-wrap:wrap"><button class="btn pri" id="simBtn" data-t>Preview stitching (10×)</button><label style="display:flex;align-items:center;gap:6px"><span class="lab" style="margin:0" data-t>Machine speed (stitches/min)</span><input id="simSpm" type="number" min="100" max="3000" step="50" value="800" style="width:90px"></label><span id="simStat" class="mute"></span></div>
     </div>
     <div class="nudge"><span class="lab" data-t>Move</span><button class="btn sm" data-n="-10,0" data-t>◀ Left</button><button class="btn sm" data-n="10,0" data-t>Right ▶</button><button class="btn sm" data-n="0,10" data-t>▲ Up</button><button class="btn sm" data-n="0,-10" data-t>▼ Down</button><button class="btn sm" id="center" data-t>Center on field</button><label class="stepl"><span data-t>Step</span> <select id="stepSel"></select></label></div>
   </div>
@@ -975,7 +976,34 @@ async function sendUsb(change){
   const name=fname('dsr').replace(/\.dsr$/,'.DSR'),f=await USB.h.getFileHandle(name,{create:true}),w=await f.createWritable();await w.write(dsrBytes());await w.close();
   histRecord('dsr',name);usbShow();toast(tr('Sent to USB stick')+': '+name+'. '+tr('Remove the stick safely, then load it on the machine.'));
  }catch(e){if(e&&e.name==='AbortError')return;USB.h=null;usbShow();toast(tr('Could not write to the USB stick. Is it plugged in? Tap Send again and pick it.'))}}
-function dsrBytes(){const {out}=stitches(exportPaths());return DSR.write(out.map(s=>s.map(([x,y])=>[x*10,y*10])))}
+/* The Richpeace screen shows the DSR turned half a turn from the app (our top-left showed at its bottom-right),
+   so files are written with both axes flipped: the machine then starts at the design's top-left. */
+function dsrBytes(){const {out}=stitches(exportPaths());return DSR.write(out.map(s=>s.map(([x,y])=>[-x*10,-y*10])))}
+/* Stitch preview: replays the exact DSR file (back-tacks, moves and trims) at 10× the machine's speed. */
+let SIM=null;
+function simStop(redraw){if(!SIM)return;cancelAnimationFrame(SIM.raf);SIM=null;$('simBtn').textContent=tr('Preview stitching (10×)');$('simStat').textContent='';if(redraw)draw()}
+function simStart(){if(SIM)return simStop(true);if(empty())return toast(tr('Nothing to save yet — add at least two points.'));
+ let recs,o;try{recs=DSR.read(dsrBytes());o=stitches(exportPaths()).out.find(s=>s.length>1)[0]}catch(e){return toast(tr('Could not make the stitch preview.'))}
+ const P=recs.map(r=>({c:r.c,x:o[0]-r.x/10,y:FH-(o[1]-r.y/10)})),k=Math.max(FW,FH)/900,ns='http://www.w3.org/2000/svg',board=$('board');
+ board.querySelectorAll(':scope > *').forEach(e=>e.style.opacity='.25');
+ const g=document.createElementNS(ns,'g');g.setAttribute('id','sim');board.appendChild(g);
+ const nd=document.createElementNS(ns,'circle');nd.setAttribute('r',5*k);nd.setAttribute('fill','none');nd.setAttribute('stroke','#ff4d4d');nd.setAttribute('stroke-width',2*k);board.appendChild(nd);
+ const spm=S.spm||800,rate=spm/60*10,total=P.length;let i=1,t0=performance.now(),acc=0;
+ const fmt=sec=>{sec=Math.round(sec);return Math.floor(sec/60)+':'+String(sec%60).padStart(2,'0')};
+ const realMin=P.filter(p=>p.c===1).length/spm;
+ SIM={raf:0};$('simBtn').textContent=tr('Stop preview');
+ const step=now=>{if(!SIM)return;acc+=(now-t0)/1000*rate;t0=now;const n=Math.floor(acc);acc-=n;
+  if(n>0){let ds='',dj='';const end=Math.min(total,i+n);
+   for(;i<end;i++){const a=P[i-1],b=P[i];if(b.c===1)ds+=`M${a.x.toFixed(1)} ${a.y.toFixed(1)}L${b.x.toFixed(1)} ${b.y.toFixed(1)}`;else if(b.c===2)dj+=`M${a.x.toFixed(1)} ${a.y.toFixed(1)}L${b.x.toFixed(1)} ${b.y.toFixed(1)}`}
+   if(ds){const e=document.createElementNS(ns,'path');e.setAttribute('d',ds);e.setAttribute('stroke','#ffd84d');e.setAttribute('stroke-width',1.6*k);e.setAttribute('fill','none');e.setAttribute('stroke-linecap','round');g.appendChild(e)}
+   if(dj){const e=document.createElementNS(ns,'path');e.setAttribute('d',dj);e.setAttribute('stroke','#ff6b6b');e.setAttribute('stroke-width',0.8*k);e.setAttribute('stroke-dasharray',`${3*k} ${3*k}`);e.setAttribute('fill','none');g.appendChild(e)}
+   const c=P[Math.min(i,total)-1];nd.setAttribute('cx',c.x);nd.setAttribute('cy',c.y);
+   const sewn=P.slice(0,i).filter(p=>p.c===1).length;
+   $('simStat').textContent=`${tr('Stitch')} ${sewn.toLocaleString()} / ${P.filter(p=>p.c===1).length.toLocaleString()} · ${tr('machine time')} ${fmt(sewn/spm*60)} / ${fmt(realMin*60)}`}
+  if(i>=total){$('simBtn').textContent=tr('Preview stitching (10×)');SIM=null;toast(tr('Preview finished.'));return}
+  SIM.raf=requestAnimationFrame(step)};
+ SIM.raf=requestAnimationFrame(step)}
+
 function parseDXF(t){const L=t.split(/\r?\n/).map(v=>v.trim()),pairs=[];for(let i=0;i+1<L.length;i+=2)pairs.push([L[i],L[i+1]]);
  let sc=0;const iu=pairs.findIndex(([c,v])=>c==='9'&&v==='$INSUNITS');if(iu>=0){const u=+pairs[iu+1][1];sc={1:25.4,2:304.8,4:1,5:10,6:1000}[u]||0}
  const paths=[];let i=pairs.findIndex(([c,v])=>c==='2'&&v==='ENTITIES');if(i<0)i=0;
@@ -996,7 +1024,7 @@ function parseDXF(t){const L=t.split(/\r?\n/).map(v=>v.trim()),pairs=[];for(let 
 function openCad(file){if(!file)return;const name=file.name.replace(/\.[^.]+$/,''),r=new FileReader();
  const done=(paths,raw)=>{if(!paths.length)return toast(tr('Could not read that file.'));S.file={name,paths,raw};S.shape='file';S.logo=null;S.flipx=false;S.flipy=false;S.startAt=0;S.cx=FW/2;S.cy=FH/2;if(!nameTouched)$('name').value=name;renderShapes();renderFields();draw();
   if(raw){const n=paths.reduce((a,p)=>a+p.length,0);toast(tr('Opened')+' '+file.name+': '+paths.length+' '+tr('seams')+', '+n+' '+tr('stitches'))}else toast(tr('Opened')+' '+file.name)};
- if(/\.dsr$/i.test(file.name)){r.onload=()=>{try{done(DSR.seams(DSR.read(r.result)).map(p=>p.map(([x,y])=>[x/10,y/10])),true)}catch(e){toast(tr('Could not read that file.'))}};r.readAsArrayBuffer(file)}
+ if(/\.dsr$/i.test(file.name)){r.onload=()=>{try{done(DSR.seams(DSR.read(r.result)).map(p=>p.map(([x,y])=>[-x/10,-y/10])),true)}catch(e){toast(tr('Could not read that file.'))}};r.readAsArrayBuffer(file)}
  else{r.onload=()=>{try{done(parseDXF(r.result),false)}catch(e){toast(tr('Could not read that file.'))}};r.readAsText(file)}}
 
 function shapeGeom(){
@@ -1086,7 +1114,7 @@ function stitches(paths){
 }
 
 /* ---------- drawing ---------- */
-function draw(){{const bt=document.getElementById('bordToggle');if(bt){bt.checked=!!S.bord;document.getElementById('bordRow').hidden=S.shape!=='pat'}}
+function draw(){if(SIM){cancelAnimationFrame(SIM.raf);SIM=null;const sb=document.getElementById('simBtn');if(sb)sb.textContent=tr('Preview stitching (10×)');const st=document.getElementById('simStat');if(st)st.textContent=''}{const bt=document.getElementById('bordToggle');if(bt){bt.checked=!!S.bord;document.getElementById('bordRow').hidden=S.shape!=='pat'}}
  const k=Math.max(FW,FH)/900;
  const paths=geom(),{out,total}=stitches(paths),Y=y=>(FH-y).toFixed(2);
  let g='';
@@ -1105,8 +1133,8 @@ function draw(){{const bt=document.getElementById('bordToggle');if(bt){bt.checke
  board.innerHTML=`<rect x="${ox}" y="${FH-oy-CH}" width="${CW}" height="${CH}" fill="#173f33" stroke="#fff" stroke-opacity=".3" stroke-width="${1.2*k}" stroke-dasharray="${8*k} ${6*k}"/><text x="${ox+8*k}" y="${FH-oy-8*k}" fill="#cfe3da" fill-opacity=".7" font-family="Barlow,sans-serif" font-size="${(12*FW/900).toFixed(1)}">${tr('Canvas')} ${land?65:49} × ${land?49:65} in</text><g font-family="Barlow,sans-serif" font-size="${(13*FW/900).toFixed(1)}" fill="#cfe3da">${lab}</g><rect x="0" y="0" width="${FW}" height="${FH}" fill="#226750" stroke="#fff" stroke-opacity=".55" stroke-width="${2*k}" rx="${4*k}"/>${g}${seam}${done}<g fill="#fff8e1">${dots}</g>${pts}${tags}${start}<text x="${FW-8}" y="${FH-10*k}" text-anchor="end" fill="#cfe3da" font-size="${14*k}">${fieldName()} ${tr('sewing field')}</text>`;
  const off=out.flat().some(([x,y])=>x<-.01||y<-.01||x>FW+.01||y>FH+.01);
  $('warn').classList.toggle('on',off);
- const mins=nd/1500;
- $('stats').innerHTML=`<span><b>${nd.toLocaleString()}</b>${tr('needle drops')}</span><span><b>${fmt(total,S.unit==='in'?1:0)}</b>${S.unit==='in'?'in':'mm'} ${tr('of seam')}</span><span><b>${mins<1?Math.max(1,Math.round(mins*60))+' s':mins.toFixed(1)+' min'}</b>${tr('sewing at 1,500 stitches/min')}</span>`;
+ const mins=nd/(S.spm||800);
+ $('stats').innerHTML=`<span><b>${nd.toLocaleString()}</b>${tr('needle drops')}</span><span><b>${fmt(total,S.unit==='in'?1:0)}</b>${S.unit==='in'?'in':'mm'} ${tr('of seam')}</span><span><b>${mins<1?Math.max(1,Math.round(mins*60))+' s':mins.toFixed(1)+' min'}</b>${tr('sewing at')} ${(S.spm||800).toLocaleString()} ${tr('stitches/min')}</span>`;
  $('mat').classList.toggle('free',S.shape==='free');
  updResume(nd);
  try{localStorage.setItem('spm-last',JSON.stringify(S))}catch(e){}
@@ -1199,7 +1227,7 @@ async function save(ext){
 }
 async function copyText(t,msg){try{await navigator.clipboard.writeText(t);toast(msg)}catch(e){toast(tr('Could not copy here.'))}}
 let nameTouched=false;$('name').addEventListener('input',()=>{nameTouched=!!$('name').value.trim()});
-$('saveDxf').onclick=()=>save('dxf');$('saveDsr').onclick=()=>save('dsr');$('sendUsb').onclick=sendUsb;$('usbPick').onclick=()=>sendUsb(true);usbInit();$('openCad').onclick=()=>$('cadFile').click();$('cadFile').addEventListener('change',e=>{openCad(e.target.files[0]);e.target.value=''});$('seq').value=S.seq||'tl';$('joinSeams').checked=S.join!==false;$('bordToggle').addEventListener('change',e=>{S.bord=e.target.checked;S.startAt=0;renderFields();draw()});$('joinSeams').addEventListener('change',e=>{S.join=e.target.checked;S.startAt=0;draw()});$('seq').addEventListener('change',e=>{S.seq=e.target.value;S.startAt=0;draw()});$('savePlt').onclick=()=>save('plt');
+$('saveDxf').onclick=()=>save('dxf');$('saveDsr').onclick=()=>save('dsr');$('simBtn').onclick=simStart;$('simSpm').value=S.spm||800;$('simSpm').addEventListener('change',e=>{S.spm=Math.min(3000,Math.max(100,+e.target.value||800));e.target.value=S.spm;draw()});$('sendUsb').onclick=sendUsb;$('usbPick').onclick=()=>sendUsb(true);usbInit();$('openCad').onclick=()=>$('cadFile').click();$('cadFile').addEventListener('change',e=>{openCad(e.target.files[0]);e.target.value=''});$('seq').value=S.seq||'tl';$('joinSeams').checked=S.join!==false;$('bordToggle').addEventListener('change',e=>{S.bord=e.target.checked;S.startAt=0;renderFields();draw()});$('joinSeams').addEventListener('change',e=>{S.join=e.target.checked;S.startAt=0;draw()});$('seq').addEventListener('change',e=>{S.seq=e.target.value;S.startAt=0;draw()});$('savePlt').onclick=()=>save('plt');
 $('copy').onclick=()=>{if(empty())return toast(tr('Nothing to copy yet.'));histRecord('dxf',fname('dxf'));copyText(dxf(),tr('Copied. Paste into Notepad and save as')+' '+fname('dxf')+' '+tr('(choose "All files").'))};
 
 /* ---------- kept patterns ---------- */
@@ -1517,6 +1545,9 @@ $('txtEdit').addEventListener('change',e=>{if(e.target.matches('[data-tstep]')){
 $('txtEdit').addEventListener('click',e=>{const b=e.target.closest('[data-tx]'),it=S.texts[S.selT];if(!b||!it)return;const a=b.dataset.tx;
  if(a==='cx')it.cx=FW/2;if(a==='cy')it.cy=FH/2;if(a==='dup'){const n=newText(it.str,{...it,cy:it.cy-it.h*1.5});n.p=it.p;n.ar=it.ar;S.selT=S.texts.length-1}if(a==='del'){S.texts.splice(S.selT,1);S.selT=-1}renderTexts();draw()});
 const ES={
+"sewing at":"cosiendo a","stitches/min":"puntadas/min",
+"Preview stitching (10×)":"Vista previa de costura (10×)","Stop preview":"Detener vista previa","Machine speed (stitches/min)":"Velocidad de la máquina (puntadas/min)",
+"Stitch":"Puntada","machine time":"tiempo de máquina","Preview finished.":"Vista previa terminada.","Could not make the stitch preview.":"No se pudo hacer la vista previa.",
 "Sew a border around the design":"Coser un borde alrededor del diseño",
 "Longest seams (join touching lines, fewest thread cuts)":"Costuras más largas (une líneas que se tocan, menos cortes de hilo)",
 "Designs":"Diseños",
