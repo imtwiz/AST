@@ -52,7 +52,7 @@ async function ingest(env, code, force) {
   const imgs = images.slice(0, 10);
   for (let i = 0; i < imgs.length; i++) { const k = await put(imgs[i], `${code}-${i}.jpg`); if (k) item.images.push(k) }
   item.poster = item.images[0] || null;
-  if (!item.video && !item.images.length) return { code, error: 'no media found', videos: videos.length, images: images.length };
+  if (!item.video && !item.images.length) return { code, error: 'no media found', videos: videos.length, images: images.length, len: t.length, title: (t.match(/<title>([^<]*)/) || [])[1], keys: ['video_url', 'display_url', 'contextJSON', 'EmbeddedMedia', 'login'].map(k => k + ':' + (t.split(k).length - 1)).join(' ') };
   await env.UCU_MEDIA.put('idx:' + code, JSON.stringify(item));
   return item;
 }
