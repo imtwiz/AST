@@ -802,8 +802,8 @@ const FIELDS={
  fillGap:{lab:'Fill line spacing',len:true},
  fillAng:{lab:'Fill angle (degrees)'}
 };
-let S={shape:'pat',pat:'dbldiamond',unit:'in',w:55*IN,h:39*IN,r:10,len:3.175,rows:3,gap:6,zz:3,ang:0,cx:750,cy:500,pts:[],closed:false,dw:2*IN,dh:4*IN,dbl:IN/4,bord:true,grid:1,texts:[],selT:-1,startAt:0,field:'1500x1000',lock:true,ih:200,logoBox:'none',boxPad:IN/2,flipx:false,flipy:false,smooth:0,off:0,passes:1,outer:false,echo:0,echoGap:6.35,echoDir:'in',fill:'none',fillGap:12.7,fillAng:45,imgOff:[]};
-try{const s=JSON.parse(localStorage.getItem('spm-last'));if(s){if(s.len===3)s.len=3.175;if(s.shape==='diamond'){s.shape='pat';s.pat=s.dbl>0?'dbldiamond':'vdiamond'}if(s.shape==='pat'&&!s.pat)s.pat='dbldiamond';if(!s.field){s.cx=59*IN/2;s.cy=39*IN/2}S={...S,...s}}}catch(e){}
+let S={shape:'pat',pat:'dbldiamond',unit:'in',w:55*IN,h:39*IN,sz55:true,r:10,len:3.175,rows:3,gap:6,zz:3,ang:0,cx:750,cy:500,pts:[],closed:false,dw:2*IN,dh:4*IN,dbl:IN/4,bord:true,grid:1,texts:[],selT:-1,startAt:0,field:'1500x1000',lock:true,ih:200,logoBox:'none',boxPad:IN/2,flipx:false,flipy:false,smooth:0,off:0,passes:1,outer:false,echo:0,echoGap:6.35,echoDir:'in',fill:'none',fillGap:12.7,fillAng:45,imgOff:[]};
+try{const s=JSON.parse(localStorage.getItem('spm-last'));if(s){if(s.len===3)s.len=3.175;if(s.shape==='diamond'){s.shape='pat';s.pat=s.dbl>0?'dbldiamond':'vdiamond'}if(s.shape==='pat'&&!s.pat)s.pat='dbldiamond';if(!s.field){s.cx=59*IN/2;s.cy=39*IN/2}if(!s.sz55){s.sz55=true;if(!s.shape||s.shape==='pat'){s.w=55*IN;s.h=39*IN;s.cx=750;s.cy=500;s.ang=0;s.field=s.field==='1000x1500'?s.field:'1500x1000'}}S={...S,...s}}}catch(e){}
 function setField(id){id=({'59x39':'1500x1000','39x59':'1000x1500'})[id]||id;const f=FIELDSZ.find(z=>z[0]===id)||FIELDSZ[0];S.field=f[0];FW=f[1];FH=f[2]}
 const fieldName=()=>(FIELDSZ.find(z=>z[0]===S.field)||FIELDSZ[0])[3];
 setField(S.field);
