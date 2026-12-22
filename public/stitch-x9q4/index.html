@@ -265,7 +265,7 @@ label.chk input{width:22px;height:22px;accent-color:var(--mat)}
     <summary><span data-t>Save for the machine</span></summary>
     <div class="in save">
       <label class="f"><span class="lab" data-t>Pattern name</span><input id="name" value=""></label>
-      <label><span class="lab" data-t>Start sewing at</span><select id="seq"><option value="drawn" data-t>The order it was drawn</option><option value="bl" data-t>Bottom-left corner (shortest route)</option><option value="br" data-t>Bottom-right corner (shortest route)</option><option value="tl" data-t>Top-left corner (shortest route)</option><option value="tr" data-t>Top-right corner (shortest route)</option></select></label>
+      <label><span class="lab" data-t>Start sewing at</span><select id="seq"><option value="cone" data-t>Top-left corner, shading outward (left to right)</option><option value="drawn" data-t>The order it was drawn</option><option value="bl" data-t>Bottom-left corner (shortest route)</option><option value="br" data-t>Bottom-right corner (shortest route)</option><option value="tl" data-t>Top-left corner (shortest route)</option><option value="tr" data-t>Top-right corner (shortest route)</option></select></label>
       <label class="chk" id="bordRow"><input type="checkbox" id="bordToggle"> <span data-t>Sew a border around the design</span></label>
       <label class="chk"><input type="checkbox" id="joinSeams" checked> <span data-t>Longest seams (join touching lines, fewest thread cuts)</span></label>
       <div class="row" style="margin-top:0"><button class="btn pri big" id="sendUsb" data-t>Send to USB stick</button><button class="btn alt big" id="saveDsr" data-t>Save DSR file</button></div>
@@ -805,8 +805,8 @@ const FIELDS={
  fillGap:{lab:'Fill line spacing',len:true},
  fillAng:{lab:'Fill angle (degrees)'}
 };
-let S={shape:'pat',pat:'dbldiamond',unit:'in',w:55*IN,h:39*IN,sz55:true,seq:'tl',tl1:true,r:10,len:3.175,rows:3,gap:6,zz:3,ang:0,cx:750,cy:500,pts:[],closed:false,dw:2*IN,dh:4*IN,dbl:IN/4,bord:true,grid:1,texts:[],selT:-1,startAt:0,field:'1500x1000',lock:true,ih:200,logoBox:'none',boxPad:IN/2,flipx:false,flipy:false,smooth:0,off:0,passes:1,outer:false,echo:0,echoGap:6.35,echoDir:'in',fill:'none',fillGap:12.7,fillAng:45,imgOff:[]};
-try{const s=JSON.parse(localStorage.getItem('spm-last'));if(s){if(s.len===3)s.len=3.175;if(s.shape==='diamond'){s.shape='pat';s.pat=s.dbl>0?'dbldiamond':'vdiamond'}if(s.shape==='pat'&&!s.pat)s.pat='dbldiamond';if(!s.field){s.cx=59*IN/2;s.cy=39*IN/2}if(!s.tl1){s.tl1=true;s.seq='tl'}if(!s.sz55){s.sz55=true;if(!s.shape||s.shape==='pat'){s.w=55*IN;s.h=39*IN;s.cx=750;s.cy=500;s.ang=0;s.field=s.field==='1000x1500'?s.field:'1500x1000'}}S={...S,...s}}}catch(e){}
+let S={shape:'pat',pat:'dbldiamond',unit:'in',w:55*IN,h:39*IN,sz55:true,seq:'cone',tl1:true,cone1:true,r:10,len:3.175,rows:3,gap:6,zz:3,ang:0,cx:750,cy:500,pts:[],closed:false,dw:2*IN,dh:4*IN,dbl:IN/4,bord:true,grid:1,texts:[],selT:-1,startAt:0,field:'1500x1000',lock:true,ih:200,logoBox:'none',boxPad:IN/2,flipx:false,flipy:false,smooth:0,off:0,passes:1,outer:false,echo:0,echoGap:6.35,echoDir:'in',fill:'none',fillGap:12.7,fillAng:45,imgOff:[]};
+try{const s=JSON.parse(localStorage.getItem('spm-last'));if(s){if(s.len===3)s.len=3.175;if(s.shape==='diamond'){s.shape='pat';s.pat=s.dbl>0?'dbldiamond':'vdiamond'}if(s.shape==='pat'&&!s.pat)s.pat='dbldiamond';if(!s.field){s.cx=59*IN/2;s.cy=39*IN/2}if(!s.tl1){s.tl1=true;s.seq='tl'}if(!s.cone1){s.cone1=true;s.seq='cone'}if(!s.sz55){s.sz55=true;if(!s.shape||s.shape==='pat'){s.w=55*IN;s.h=39*IN;s.cx=750;s.cy=500;s.ang=0;s.field=s.field==='1000x1500'?s.field:'1500x1000'}}S={...S,...s}}}catch(e){}
 function setField(id){id=({'59x39':'1500x1000','39x59':'1000x1500'})[id]||id;const f=FIELDSZ.find(z=>z[0]===id)||FIELDSZ[0];S.field=f[0];FW=f[1];FH=f[2]}
 const fieldName=()=>(FIELDSZ.find(z=>z[0]===S.field)||FIELDSZ[0])[3];
 setField(S.field);
@@ -895,7 +895,7 @@ function fileGeom(){const F=S.file;if(!F||!F.paths||!F.paths.length)return[];
    the network taking the straightest way on at each junction. Touching lines become one long seam, like AutoSew's rows. */
 let JOINC={sig:'',out:null};
 function joinPaths(paths){
- const raw=paths.filter(p=>p.raw||p.pts.length<2),src=paths.filter(p=>!p.raw&&p.pts.length>1);if(src.length<2)return paths;
+ const bd=borderOf(paths),raw=paths.filter(p=>p.raw||p.pts.length<2||p===bd),src=paths.filter(p=>!p.raw&&p.pts.length>1&&p!==bd);if(src.length<2)return paths;
  let sig=src.length+':';{let a=0;for(const p of src)for(const [x,y] of p.pts)a+=x*1.7+y*3.1;sig+=a.toFixed(4)}
  if(JOINC.sig===sig)return JOINC.out.concat(raw);
  const segs=[];for(const p of src)for(let i=1;i<p.pts.length;i++){const a=p.pts[i-1],b=p.pts[i];if(Math.hypot(b[0]-a[0],b[1]-a[1])>1e-6)segs.push({a,b,t:[0,1]})}
@@ -948,7 +948,23 @@ function joinPaths(paths){
   out.push({pts,closed:pts.length>3&&Math.hypot(pts[0][0]-pts[pts.length-1][0],pts[0][1]-pts[pts.length-1][1])<0.1})}
  if(out.length>src.length){JOINC={sig,out:src};return paths}
  JOINC={sig,out};return out.concat(raw)}
-function orderPaths(paths){if(S.join!==false)paths=joinPaths(paths);const m=S.seq||'tl';if(m==='drawn'||paths.length<2)return paths;
+// the panel border: a closed seam whose box is the box of the whole design
+function borderOf(paths){let x0=Infinity,y0=Infinity,x1=-Infinity,y1=-Infinity;for(const p of paths)for(const [x,y] of p.pts){x0=Math.min(x0,x);x1=Math.max(x1,x);y0=Math.min(y0,y);y1=Math.max(y1,y)}
+ return paths.find(p=>{if(p.raw||p.pts.length<4)return false;const a=p.pts[0],z=p.pts[p.pts.length-1];if(Math.hypot(a[0]-z[0],a[1]-z[1])>0.5)return false;
+  let a0=Infinity,b0=Infinity,a1=-Infinity,b1=-Infinity;for(const [x,y] of p.pts){a0=Math.min(a0,x);a1=Math.max(a1,x);b0=Math.min(b0,y);b1=Math.max(b1,y)}
+  return Math.abs(a0-x0)<0.5&&Math.abs(a1-x1)<0.5&&Math.abs(b0-y0)<0.5&&Math.abs(b1-y1)<0.5})||null}
+/* Top-left, shading outward: border first (from the top-left corner, heading right), then every seam in order of how far
+   it sits from that corner, like shading out from the corner; each seam is sewn from its left end to the right. */
+function coneOrder(paths){let x0=Infinity,y1=-Infinity;for(const p of paths)for(const [x,y] of p.pts){x0=Math.min(x0,x);y1=Math.max(y1,y)}
+ const key=([x,y])=>(x-x0)+(y1-y),bd=borderOf(paths),out=[];
+ if(bd){const r=bd.pts.slice(0,-1);let j=0;r.forEach((q,i)=>{if(key(q)<key(r[j]))j=i});let q=r.slice(j).concat(r.slice(0,j));q.push(q[0]);if(q[q.length-2][0]-q[0][0]>q[1][0]-q[0][0]+1e-6)q=q.slice().reverse();out.push({...bd,pts:q})}
+ const rest=paths.filter(p=>p!==bd).map(p=>{let q=p.pts;
+   if(!p.raw&&p.closed&&q.length>3){const r=q.slice(0,-1);let j=0;r.forEach((v,i)=>{if(key(v)<key(r[j]))j=i});q=r.slice(j).concat(r.slice(0,j));q.push(q[0]);if(q[q.length-2][0]-q[0][0]>q[1][0]-q[0][0]+1e-6)q=q.slice().reverse()}
+   else{const a=q[0],z=q[q.length-1];if(z[0]<a[0]-1e-6||(Math.abs(z[0]-a[0])<=1e-6&&z[1]>a[1]))q=q.slice().reverse()}
+   let k=Infinity;for(const v of q)k=Math.min(k,key(v));return {p:{...p,pts:q},k}});
+ rest.sort((a,b)=>a.k-b.k||a.p.pts[0][0]-b.p.pts[0][0]);
+ return out.concat(rest.map(r=>r.p))}
+function orderPaths(paths){if(S.join!==false)paths=joinPaths(paths);const m=S.seq||'cone';if(m==='drawn'||paths.length<2)return paths;if(m==='cone')return coneOrder(paths);
  let x0=Infinity,y0=Infinity,x1=-Infinity,y1=-Infinity;for(const p of paths)for(const [x,y] of p.pts){x0=Math.min(x0,x);x1=Math.max(x1,x);y0=Math.min(y0,y);y1=Math.max(y1,y)}
  let at=[m[1]==='l'?x0:x1,m[0]==='b'?y0:y1];const left=paths.slice(),out=[];
  while(left.length){let bi=0,bj=0,br=false,bd=Infinity;
@@ -1227,7 +1243,7 @@ async function save(ext){
 }
 async function copyText(t,msg){try{await navigator.clipboard.writeText(t);toast(msg)}catch(e){toast(tr('Could not copy here.'))}}
 let nameTouched=false;$('name').addEventListener('input',()=>{nameTouched=!!$('name').value.trim()});
-$('saveDxf').onclick=()=>save('dxf');$('saveDsr').onclick=()=>save('dsr');$('simBtn').onclick=simStart;$('simSpm').value=S.spm||800;$('simSpm').addEventListener('change',e=>{S.spm=Math.min(3000,Math.max(100,+e.target.value||800));e.target.value=S.spm;draw()});$('sendUsb').onclick=sendUsb;$('usbPick').onclick=()=>sendUsb(true);usbInit();$('openCad').onclick=()=>$('cadFile').click();$('cadFile').addEventListener('change',e=>{openCad(e.target.files[0]);e.target.value=''});$('seq').value=S.seq||'tl';$('joinSeams').checked=S.join!==false;$('bordToggle').addEventListener('change',e=>{S.bord=e.target.checked;S.startAt=0;renderFields();draw()});$('joinSeams').addEventListener('change',e=>{S.join=e.target.checked;S.startAt=0;draw()});$('seq').addEventListener('change',e=>{S.seq=e.target.value;S.startAt=0;draw()});$('savePlt').onclick=()=>save('plt');
+$('saveDxf').onclick=()=>save('dxf');$('saveDsr').onclick=()=>save('dsr');$('simBtn').onclick=simStart;$('simSpm').value=S.spm||800;$('simSpm').addEventListener('change',e=>{S.spm=Math.min(3000,Math.max(100,+e.target.value||800));e.target.value=S.spm;draw()});$('sendUsb').onclick=sendUsb;$('usbPick').onclick=()=>sendUsb(true);usbInit();$('openCad').onclick=()=>$('cadFile').click();$('cadFile').addEventListener('change',e=>{openCad(e.target.files[0]);e.target.value=''});$('seq').value=S.seq||'cone';$('joinSeams').checked=S.join!==false;$('bordToggle').addEventListener('change',e=>{S.bord=e.target.checked;S.startAt=0;renderFields();draw()});$('joinSeams').addEventListener('change',e=>{S.join=e.target.checked;S.startAt=0;draw()});$('seq').addEventListener('change',e=>{S.seq=e.target.value;S.startAt=0;draw()});$('savePlt').onclick=()=>save('plt');
 $('copy').onclick=()=>{if(empty())return toast(tr('Nothing to copy yet.'));histRecord('dxf',fname('dxf'));copyText(dxf(),tr('Copied. Paste into Notepad and save as')+' '+fname('dxf')+' '+tr('(choose "All files").'))};
 
 /* ---------- kept patterns ---------- */
@@ -1545,6 +1561,7 @@ $('txtEdit').addEventListener('change',e=>{if(e.target.matches('[data-tstep]')){
 $('txtEdit').addEventListener('click',e=>{const b=e.target.closest('[data-tx]'),it=S.texts[S.selT];if(!b||!it)return;const a=b.dataset.tx;
  if(a==='cx')it.cx=FW/2;if(a==='cy')it.cy=FH/2;if(a==='dup'){const n=newText(it.str,{...it,cy:it.cy-it.h*1.5});n.p=it.p;n.ar=it.ar;S.selT=S.texts.length-1}if(a==='del'){S.texts.splice(S.selT,1);S.selT=-1}renderTexts();draw()});
 const ES={
+"Top-left corner, shading outward (left to right)":"Esquina superior izquierda, sombreando hacia afuera (de izquierda a derecha)",
 "sewing at":"cosiendo a","stitches/min":"puntadas/min",
 "Preview stitching (10×)":"Vista previa de costura (10×)","Stop preview":"Detener vista previa","Machine speed (stitches/min)":"Velocidad de la máquina (puntadas/min)",
 "Stitch":"Puntada","machine time":"tiempo de máquina","Preview finished.":"Vista previa terminada.","Could not make the stitch preview.":"No se pudo hacer la vista previa.",
