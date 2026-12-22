@@ -1038,8 +1038,9 @@ function draw(){
  let start='';if(startPt||(out.length&&out[0].length)){const [sx,sy]=startPt||out[0][0];start=`<circle cx="${sx}" cy="${Y(sy)}" r="${7*k}" fill="none" stroke="#fff" stroke-width="${2.4*k}"/><text x="${sx+11*k}" y="${Y(sy)-9*k}" fill="#fff" font-size="${16*k}" font-weight="700">${S.startAt?tr('Resume here')+' · '+(S.startAt+1).toLocaleString():tr('Start')}</text>`}
  const tags=S.shape==='image'&&S.img&&S.img.paths.length>1&&(!S.logo||$('traceBox').open)?paths.filter(p=>p.tag).map(p=>`<text x="${(p.pts[0][0]+6).toFixed(1)}" y="${(Y(p.pts[0][1])-6)}" fill="#ffc93c" font-size="${15*k}" font-weight="700" stroke="#1d5a45" stroke-width="${3*k}" paint-order="stroke">${p.tag}</text>`).join(''):'';
  const pts=S.shape==='free'?S.pts.map(([x,y],i)=>`<circle cx="${x}" cy="${Y(y)}" r="${5*k}" fill="#fff"/><text x="${x+8*k}" y="${Y(y)+16*k}" fill="#fff" font-size="${13*k}">${i+1}</text>`).join(''):'';
- const mg=Math.max(FW,FH)*0.06;board.setAttribute('viewBox',`${-mg} ${-mg*0.5} ${FW+mg*1.15} ${FH+mg*0.75}`);board.style.fontSize='';
- board.innerHTML=`<g font-family="Barlow,sans-serif" font-size="${(13*FW/900).toFixed(1)}" fill="#cfe3da">${lab}</g><rect x="0" y="0" width="${FW}" height="${FH}" fill="#226750" stroke="#fff" stroke-opacity=".55" stroke-width="${2*k}" rx="${4*k}"/>${g}${seam}${done}<g fill="#fff8e1">${dots}</g>${pts}${tags}${start}<text x="${FW-8}" y="${FH-10*k}" text-anchor="end" fill="#cfe3da" font-size="${14*k}">${fieldName()} ${tr('sewing field')}</text>`;
+ const land=FW>=FH,CW=(land?65:49)*IN,CH=(land?49:65)*IN,ox=(FW-CW)/2,oy=(FH-CH)/2,mg=Math.max(CW,CH)*0.04;
+ board.setAttribute('viewBox',`${ox-mg} ${FH-oy-CH-mg*0.9} ${CW+mg*2} ${CH+mg*1.9}`);board.style.fontSize='';
+ board.innerHTML=`<rect x="${ox}" y="${FH-oy-CH}" width="${CW}" height="${CH}" fill="#173f33" stroke="#fff" stroke-opacity=".3" stroke-width="${1.2*k}" stroke-dasharray="${8*k} ${6*k}"/><text x="${ox+8*k}" y="${FH-oy-8*k}" fill="#cfe3da" fill-opacity=".7" font-family="Barlow,sans-serif" font-size="${(12*FW/900).toFixed(1)}">${tr('Canvas')} ${land?65:49} × ${land?49:65} in</text><g font-family="Barlow,sans-serif" font-size="${(13*FW/900).toFixed(1)}" fill="#cfe3da">${lab}</g><rect x="0" y="0" width="${FW}" height="${FH}" fill="#226750" stroke="#fff" stroke-opacity=".55" stroke-width="${2*k}" rx="${4*k}"/>${g}${seam}${done}<g fill="#fff8e1">${dots}</g>${pts}${tags}${start}<text x="${FW-8}" y="${FH-10*k}" text-anchor="end" fill="#cfe3da" font-size="${14*k}">${fieldName()} ${tr('sewing field')}</text>`;
  const off=out.flat().some(([x,y])=>x<-.01||y<-.01||x>FW+.01||y>FH+.01);
  $('warn').classList.toggle('on',off);
  const mins=nd/1500;
@@ -1454,6 +1455,7 @@ $('txtEdit').addEventListener('change',e=>{if(e.target.matches('[data-tstep]')){
 $('txtEdit').addEventListener('click',e=>{const b=e.target.closest('[data-tx]'),it=S.texts[S.selT];if(!b||!it)return;const a=b.dataset.tx;
  if(a==='cx')it.cx=FW/2;if(a==='cy')it.cy=FH/2;if(a==='dup'){const n=newText(it.str,{...it,cy:it.cy-it.h*1.5});n.p=it.p;n.ar=it.ar;S.selT=S.texts.length-1}if(a==='del'){S.texts.splice(S.selT,1);S.selT=-1}renderTexts();draw()});
 const ES={
+"Canvas":"Lienzo",
 "Send to USB stick":"Enviar a la memoria USB","Save DSR file":"Guardar archivo DSR","Change USB stick":"Cambiar memoria USB","USB stick":"Memoria USB",
 "The first time, pick the USB stick when Chrome asks.":"La primera vez, elige la memoria USB cuando Chrome lo pida.",
 "This browser saves to Downloads. Use Chrome or Edge to send straight to the USB stick.":"Este navegador guarda en Descargas. Usa Chrome o Edge para enviar directo a la memoria USB.",
