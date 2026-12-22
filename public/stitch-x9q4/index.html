@@ -264,7 +264,8 @@ label.chk input{width:22px;height:22px;accent-color:var(--mat)}
     <div class="in save">
       <label class="f"><span class="lab" data-t>Pattern name</span><input id="name" value=""></label>
       <label><span class="lab" data-t>Start sewing at</span><select id="seq"><option value="drawn" data-t>The order it was drawn</option><option value="bl" data-t>Bottom-left corner (shortest route)</option><option value="br" data-t>Bottom-right corner (shortest route)</option><option value="tl" data-t>Top-left corner (shortest route)</option><option value="tr" data-t>Top-right corner (shortest route)</option></select></label>
-      <div class="row" style="margin-top:0"><button class="btn pri big" id="saveDsr" data-t>Save DSR file (for the machine)</button></div>
+      <div class="row" style="margin-top:0"><button class="btn pri big" id="sendUsb" data-t>Send to USB stick</button><button class="btn alt big" id="saveDsr" data-t>Save DSR file</button></div>
+      <p class="mute"><span id="usbStat"></span> <button type="button" class="btn sm" id="usbPick" hidden data-t>Change USB stick</button></p>
       <p class="mute" data-t>DSR is new: run the first file with the machine's preview or dry run before sewing.</p>
       <div class="row" style="margin-top:0"><button class="btn alt big" id="saveDxf" data-t>Save DXF file</button><button class="btn alt big" id="savePlt" data-t>Save PLT file</button></div>
       <div class="row" style="margin-top:0"><button class="btn sm" id="openCad" data-t>Open a DXF or DSR file</button><input type="file" id="cadFile" accept=".dxf,.DXF,.dsr,.DSR" hidden></div>
@@ -897,6 +898,22 @@ function orderPaths(paths){const m=S.seq||'drawn';if(m==='drawn'||paths.length<2
   if(br)q=q.slice().reverse();else if(bj){const r=q.slice(0,-1);q=r.slice(bj).concat(r.slice(0,bj));q.push(q[0])}
   out.push({...p,pts:q});at=q[q.length-1]}
  return out}
+/* USB stick: Fernando picks the stick once in Chrome; after that each send writes the DSR straight onto it. */
+const USB={h:null,db:()=>new Promise((ok,no)=>{const r=indexedDB.open('spm-usb',1);r.onupgradeneeded=()=>r.result.createObjectStore('h');r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)})};
+async function usbGet(){try{const db=await USB.db();return await new Promise(ok=>{const q=db.transaction('h').objectStore('h').get('usb');q.onsuccess=()=>ok(q.result||null);q.onerror=()=>ok(null)})}catch(e){return null}}
+async function usbPut(h){try{const db=await USB.db();db.transaction('h','readwrite').objectStore('h').put(h,'usb')}catch(e){}}
+function usbShow(){$('usbStat').textContent=USB.h?tr('USB stick')+': '+USB.h.name:(window.showDirectoryPicker?tr('The first time, pick the USB stick when Chrome asks.'):tr('This browser saves to Downloads. Use Chrome or Edge to send straight to the USB stick.'));$('usbPick').hidden=!USB.h}
+async function usbInit(){USB.h=await usbGet();usbShow()}
+async function sendUsb(change){
+ if(empty())return toast(tr('Nothing to save yet — add at least two points.'));
+ if(!window.showDirectoryPicker)return save('dsr');
+ try{
+  if(change===true||!USB.h){USB.h=await window.showDirectoryPicker({id:'usb',mode:'readwrite'});await usbPut(USB.h)}
+  if(await USB.h.queryPermission({mode:'readwrite'})!=='granted'&&await USB.h.requestPermission({mode:'readwrite'})!=='granted')return toast(tr('Chrome needs permission to write to the USB stick.'));
+  if(change===true){usbShow();return toast(tr('USB stick set.'))}
+  const name=fname('dsr').replace(/\.dsr$/,'.DSR'),f=await USB.h.getFileHandle(name,{create:true}),w=await f.createWritable();await w.write(dsrBytes());await w.close();
+  histRecord('dsr',name);usbShow();toast(tr('Sent to USB stick')+': '+name+'. '+tr('Remove the stick safely, then load it on the machine.'));
+ }catch(e){if(e&&e.name==='AbortError')return;USB.h=null;usbShow();toast(tr('Could not write to the USB stick. Is it plugged in? Tap Send again and pick it.'))}}
 function dsrBytes(){const {out}=stitches(exportPaths());return DSR.write(out.map(s=>s.map(([x,y])=>[x*10,y*10])))}
 function parseDXF(t){const L=t.split(/\r?\n/).map(v=>v.trim()),pairs=[];for(let i=0;i+1<L.length;i+=2)pairs.push([L[i],L[i+1]]);
  let sc=0;const iu=pairs.findIndex(([c,v])=>c==='9'&&v==='$INSUNITS');if(iu>=0){const u=+pairs[iu+1][1];sc={1:25.4,2:304.8,4:1,5:10,6:1000}[u]||0}
@@ -1120,7 +1137,7 @@ async function save(ext){
 }
 async function copyText(t,msg){try{await navigator.clipboard.writeText(t);toast(msg)}catch(e){toast(tr('Could not copy here.'))}}
 let nameTouched=false;$('name').addEventListener('input',()=>{nameTouched=!!$('name').value.trim()});
-$('saveDxf').onclick=()=>save('dxf');$('saveDsr').onclick=()=>save('dsr');$('openCad').onclick=()=>$('cadFile').click();$('cadFile').addEventListener('change',e=>{openCad(e.target.files[0]);e.target.value=''});$('seq').value=S.seq||'drawn';$('seq').addEventListener('change',e=>{S.seq=e.target.value;S.startAt=0;draw()});$('savePlt').onclick=()=>save('plt');
+$('saveDxf').onclick=()=>save('dxf');$('saveDsr').onclick=()=>save('dsr');$('sendUsb').onclick=sendUsb;$('usbPick').onclick=()=>sendUsb(true);usbInit();$('openCad').onclick=()=>$('cadFile').click();$('cadFile').addEventListener('change',e=>{openCad(e.target.files[0]);e.target.value=''});$('seq').value=S.seq||'drawn';$('seq').addEventListener('change',e=>{S.seq=e.target.value;S.startAt=0;draw()});$('savePlt').onclick=()=>save('plt');
 $('copy').onclick=()=>{if(empty())return toast(tr('Nothing to copy yet.'));histRecord('dxf',fname('dxf'));copyText(dxf(),tr('Copied. Paste into Notepad and save as')+' '+fname('dxf')+' '+tr('(choose "All files").'))};
 
 /* ---------- kept patterns ---------- */
@@ -1438,6 +1455,12 @@ $('txtEdit').addEventListener('change',e=>{if(e.target.matches('[data-tstep]')){
 $('txtEdit').addEventListener('click',e=>{const b=e.target.closest('[data-tx]'),it=S.texts[S.selT];if(!b||!it)return;const a=b.dataset.tx;
  if(a==='cx')it.cx=FW/2;if(a==='cy')it.cy=FH/2;if(a==='dup'){const n=newText(it.str,{...it,cy:it.cy-it.h*1.5});n.p=it.p;n.ar=it.ar;S.selT=S.texts.length-1}if(a==='del'){S.texts.splice(S.selT,1);S.selT=-1}renderTexts();draw()});
 const ES={
+"Send to USB stick":"Enviar a la memoria USB","Save DSR file":"Guardar archivo DSR","Change USB stick":"Cambiar memoria USB","USB stick":"Memoria USB",
+"The first time, pick the USB stick when Chrome asks.":"La primera vez, elige la memoria USB cuando Chrome lo pida.",
+"This browser saves to Downloads. Use Chrome or Edge to send straight to the USB stick.":"Este navegador guarda en Descargas. Usa Chrome o Edge para enviar directo a la memoria USB.",
+"Chrome needs permission to write to the USB stick.":"Chrome necesita permiso para escribir en la memoria USB.","USB stick set.":"Memoria USB lista.",
+"Sent to USB stick":"Enviado a la memoria USB","Remove the stick safely, then load it on the machine.":"Retira la memoria con seguridad y cárgala en la máquina.",
+"Could not write to the USB stick. Is it plugged in? Tap Send again and pick it.":"No se pudo escribir en la memoria USB. ¿Está conectada? Toca Enviar otra vez y elígela.",
 "Open a DXF or DSR file":"Abrir un archivo DXF o DSR","Start sewing at":"Empezar a coser en","The order it was drawn":"El orden en que se dibujó",
 "Bottom-left corner (shortest route)":"Esquina inferior izquierda (ruta más corta)","Bottom-right corner (shortest route)":"Esquina inferior derecha (ruta más corta)",
 "Top-left corner (shortest route)":"Esquina superior izquierda (ruta más corta)","Top-right corner (shortest route)":"Esquina superior derecha (ruta más corta)",
