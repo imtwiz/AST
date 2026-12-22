@@ -160,7 +160,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
       <svg id="board" viewBox="-52 -24 976 648" aria-label="Sewing field preview"></svg>
       <div class="warn" id="warn" data-t>Part of this pattern runs off the sewing field. Make it smaller or move it.</div>
       <div class="stats"><span id="stats" class="st"></span></div>
-      <div class="row" style="margin-top:8px;align-items:center;gap:10px;flex-wrap:wrap"><button class="btn pri" id="simBtn" data-t>Preview stitching (10×)</button><label style="display:flex;align-items:center;gap:6px"><span class="lab" style="margin:0" data-t>Stitching order</span><select id="simSeq"><option value="custom" data-t>My own seam order (Edit seams)</option><option value="typewriter" data-t>Typewriter</option><option value="blocks" data-t>Block by block (small squares, row by row)</option><option value="sections" data-t>Section by section from the top-left</option><option value="rows" data-t>Row by row from the top (left to right)</option><option value="cone" data-t>Top-left corner, shading outward (left to right)</option><option value="tl" data-t>Top-left corner (shortest route)</option><option value="drawn" data-t>The order it was drawn</option><option value="bl" data-t>Bottom-left corner (shortest route)</option><option value="br" data-t>Bottom-right corner (shortest route)</option><option value="tr" data-t>Top-right corner (shortest route)</option></select></label><label style="display:flex;align-items:center;gap:6px"><span class="lab" style="margin:0" data-t>Machine speed (stitches/min)</span><input id="simSpm" type="number" min="100" max="3000" step="50" value="800" style="width:90px"></label><span id="simStat" class="mute"></span></div>
+      <div class="row" style="margin-top:8px;align-items:center;gap:10px;flex-wrap:wrap"><button class="btn pri" id="simBtn" data-t>Preview stitching (10×)</button><label style="display:flex;align-items:center;gap:6px"><span class="lab" style="margin:0" data-t>Stitching order</span><select id="simSeq"><option value="custom" data-t>My own seam order (Edit seams)</option><option value="typewriter" data-t>Typewriter</option><option value="singlecross" data-t>Single Cross</option><option value="blocks" data-t>Block by block (small squares, row by row)</option><option value="sections" data-t>Section by section from the top-left</option><option value="rows" data-t>Row by row from the top (left to right)</option><option value="cone" data-t>Top-left corner, shading outward (left to right)</option><option value="tl" data-t>Top-left corner (shortest route)</option><option value="drawn" data-t>The order it was drawn</option><option value="bl" data-t>Bottom-left corner (shortest route)</option><option value="br" data-t>Bottom-right corner (shortest route)</option><option value="tr" data-t>Top-right corner (shortest route)</option></select></label><label style="display:flex;align-items:center;gap:6px"><span class="lab" style="margin:0" data-t>Machine speed (stitches/min)</span><input id="simSpm" type="number" min="100" max="3000" step="50" value="800" style="width:90px"></label><span id="simStat" class="mute"></span></div>
       <div class="row" style="margin-top:6px;align-items:center;gap:8px;flex-wrap:wrap"><button class="btn alt" id="seamEdit" data-t>Edit seams</button><span id="seamTools" hidden><button class="btn sm" id="seamNew" data-t>Start a new order</button> <button class="btn sm" id="seamUndo" data-t>Undo last</button> <span id="seamHelp" class="mute" data-t>Click the seams in the order you want them sewn. Click a numbered seam again to flip its direction. Seams you skip are sewn last, top to bottom.</span></span></div>
     </div>
     <div class="nudge"><span class="lab" data-t>Move</span><button class="btn sm" data-n="-10,0" data-t>◀ Left</button><button class="btn sm" data-n="10,0" data-t>Right ▶</button><button class="btn sm" data-n="0,10" data-t>▲ Up</button><button class="btn sm" data-n="0,-10" data-t>▼ Down</button><button class="btn sm" id="center" data-t>Center on field</button><label class="stepl"><span data-t>Step</span> <select id="stepSel"></select></label></div>
@@ -266,7 +266,7 @@ label.chk input{width:22px;height:22px;accent-color:var(--mat)}
     <summary><span data-t>Save for the machine</span></summary>
     <div class="in save">
       <label class="f"><span class="lab" data-t>Pattern name</span><input id="name" value=""></label>
-      <label><span class="lab" data-t>Start sewing at</span><select id="seq"><option value="custom" data-t>My own seam order (Edit seams)</option><option value="typewriter" data-t>Typewriter</option><option value="blocks" data-t>Block by block (small squares, row by row)</option><option value="sections" data-t>Section by section from the top-left</option><option value="rows" data-t>Row by row from the top (left to right)</option><option value="cone" data-t>Top-left corner, shading outward (left to right)</option><option value="tl" data-t>Top-left corner (shortest route)</option><option value="drawn" data-t>The order it was drawn</option><option value="bl" data-t>Bottom-left corner (shortest route)</option><option value="br" data-t>Bottom-right corner (shortest route)</option><option value="tr" data-t>Top-right corner (shortest route)</option></select></label>
+      <label><span class="lab" data-t>Start sewing at</span><select id="seq"><option value="custom" data-t>My own seam order (Edit seams)</option><option value="typewriter" data-t>Typewriter</option><option value="singlecross" data-t>Single Cross</option><option value="blocks" data-t>Block by block (small squares, row by row)</option><option value="sections" data-t>Section by section from the top-left</option><option value="rows" data-t>Row by row from the top (left to right)</option><option value="cone" data-t>Top-left corner, shading outward (left to right)</option><option value="tl" data-t>Top-left corner (shortest route)</option><option value="drawn" data-t>The order it was drawn</option><option value="bl" data-t>Bottom-left corner (shortest route)</option><option value="br" data-t>Bottom-right corner (shortest route)</option><option value="tr" data-t>Top-right corner (shortest route)</option></select></label>
       <label id="blkRow"><span class="lab" data-t>Block size</span><select id="blkSize"><option value="1">1 × 1 in</option><option value="2">2 × 2 in</option><option value="3">3 × 3 in</option><option value="4">4 × 4 in</option></select></label>
       <label id="secRow"><span class="lab" data-t>Section size</span><select id="secSize"><option value="1">1 in</option><option value="2">2 in</option><option value="3">3 in</option><option value="4">4 in</option><option value="6">6 in</option><option value="9">9 in</option><option value="12">12 in</option><option value="18">18 in</option></select></label>
       <label class="chk" id="bordRow"><input type="checkbox" id="bordToggle"> <span data-t>Sew a border around the design</span></label>
@@ -993,6 +993,36 @@ function clipTo(pts,x0,y0,x1,y1){const out=[];let cur=null;
 /* Typewriter: no fixed strips. The design is broken into pieces between junctions; the top-most pieces are sewn first,
    left to right across the design, then it drops to the next lower line (however small the step) and goes left to right
    again. Pieces that meet end to end in a row are sewn as one seam. No border first: the border is sewn as part of the rows. */
+/* Single Cross: every line is sewn whole, once.
+   1. The lines rising to the right: start with the one at the bottom-left corner, sew it left to right to its end, then
+      the next one to its right, until the right side is done; then the rest of the rising lines (above-left of the corner
+      line), nearest first, also left to right.
+   2. The lines falling to the right: start at the bottom-right corner and sew each right to left (bottom-right toward top-
+      left), working away from that corner; then the rest of them the same way.
+   3. Anything else (border, straight across or up-and-down lines, curves): right to left, from the bottom-right, last. */
+function singleCrossOrder(paths){const raw=paths.filter(p=>p.raw),src=paths.filter(p=>!p.raw&&p.pts.length>1);if(!src.length)return paths;
+ let x0=Infinity,y0=Infinity,x1=-Infinity,y1=-Infinity;for(const p of src)for(const [x,y] of p.pts){x0=Math.min(x0,x);x1=Math.max(x1,x);y0=Math.min(y0,y);y1=Math.max(y1,y)}
+ const rise=[],fall=[],other=[],D=Math.PI/180;
+ for(const p of src){let q=p.pts;const a=q[0],z=q[q.length-1];let dx=z[0]-a[0],dy=z[1]-a[1];
+  if(dx<0||(dx===0&&dy<0)){q=q.slice().reverse();dx=-dx;dy=-dy}
+  const th=Math.atan2(dy,dx),closed=p.closed||Math.hypot(dx,dy)<0.5;
+  if(!closed&&th>10*D&&th<80*D)rise.push({p:{...p,pts:q},th});else if(!closed&&th<-10*D&&th>-80*D)fall.push({p:{...p,pts:q},th});else other.push(p)}
+ const off=(q,th,cx,cy)=>{const n=[Math.sin(th),-Math.cos(th)];let m=0;for(const [x,y] of q)m+=(x-cx)*n[0]+(y-cy)*n[1];return m/q.length};
+ const out=[];
+ // rising lines, left to right; offset > 0 means to the right of (below) the line through the bottom-left corner
+ const r=rise.map(o=>({p:o.p,k:off(o.p.pts,o.th,x0,y0)}));
+ r.filter(o=>o.k>=-0.5).sort((a,b)=>a.k-b.k).forEach(o=>out.push(o.p));
+ r.filter(o=>o.k<-0.5).sort((a,b)=>b.k-a.k).forEach(o=>out.push(o.p));
+ // falling lines, right to left from the bottom-right corner
+ const f=fall.map(o=>{const q=o.p.pts.slice().reverse(),th=o.th;const n=[Math.sin(th),-Math.cos(th)];let m=0;for(const [x,y] of q)m+=-((x-x1)*n[0]+(y-y0)*n[1]);return {p:{...o.p,pts:q},k:m/q.length}});
+ f.filter(o=>o.k>=-0.5).sort((a,b)=>a.k-b.k).forEach(o=>out.push(o.p));
+ f.filter(o=>o.k<-0.5).sort((a,b)=>b.k-a.k).forEach(o=>out.push(o.p));
+ // the rest: right to left, from the bottom-right
+ const br=([x,y])=>Math.hypot(x1-x,y-y0);
+ other.map(p=>{let q=p.pts;if(p.closed&&q.length>3){const rr=q.slice(0,-1);let j=0;rr.forEach((v,i)=>{if(br(v)<br(rr[j]))j=i});q=rr.slice(j).concat(rr.slice(0,j));q.push(q[0]);if(q[1][0]>q[0][0]+1e-6||(Math.abs(q[1][0]-q[0][0])<=1e-6&&q[q.length-2][0]<q[0][0]-1e-6))q=q.slice().reverse()}
+   else{const a=q[0],z=q[q.length-1];if(z[0]>a[0]+1e-6)q=q.slice().reverse()}let k=Infinity;for(const v of q)k=Math.min(k,br(v));return {p:{...p,pts:q},k}})
+  .sort((a,b)=>a.k-b.k).forEach(o=>out.push(o.p));
+ return out.concat(raw)}
 function typewriterOrder(paths){const raw=paths.filter(p=>p.raw),src=paths.filter(p=>!p.raw&&p.pts.length>1);if(!src.length)return paths;
  const nodes=arrange(src),deg=k=>nodes[k].e.length,oth=(e,k)=>e.a===k?e.b:e.a,pieces=[];
  const walk=(k,e)=>{const pts=[nodes[k].p];for(;;){e.u=true;k=oth(e,k);pts.push(nodes[k].p);if(deg(k)!==2)break;const n=nodes[k].e.find(f=>!f.u);if(!n)break;e=n}return pts};
@@ -1052,7 +1082,7 @@ function seamOverlay(){const board=$('board');if(!SEAM||!board)return;const ns='
  g.addEventListener('click',e=>{const sig=e.target.dataset&&e.target.dataset.sig;if(!sig)return;
   if(S.seq!=='custom'){S.seq='custom';S.custom=[];$('seq').value='custom';$('simSeq').value='custom';$('secRow').hidden=_sh('custom')}
   S.custom=S.custom||[];const c=S.custom.find(c=>c.sig===sig);if(c)c.rev=!c.rev;else S.custom.push({sig,rev:false});S.startAt=0;draw()})}
-function orderPaths(paths){const m0=S.seq||'sections';if(m0==='custom'&&paths.length>1)return customOrder(paths);if(m0==='sections'&&paths.length>1)return sectionOrder(paths);if(m0==='blocks'&&paths.length>1)return sectionOrder(paths,true);if(m0==='typewriter'&&paths.length>1)return typewriterOrder(paths);
+function orderPaths(paths){const m0=S.seq||'sections';if(m0==='custom'&&paths.length>1)return customOrder(paths);if(m0==='sections'&&paths.length>1)return sectionOrder(paths);if(m0==='blocks'&&paths.length>1)return sectionOrder(paths,true);if(m0==='typewriter'&&paths.length>1)return typewriterOrder(paths);if(m0==='singlecross'&&paths.length>1)return singleCrossOrder(paths);
  if(m0==='rows'&&paths.length>1){let x0=Infinity,y1=-Infinity;for(const p of paths)for(const [x,y] of p.pts){x0=Math.min(x0,x);y1=Math.max(y1,y)}const bd=borderOf(paths);let r=S.join!==false?joinPaths(paths):paths;r=r.filter(p=>p!==bd);return (bd?[startBorder(bd,x0,y1)]:[]).concat(rowsOrder(r))}
  if(S.join!==false)paths=joinPaths(paths);const m=S.seq||'cone';if(m==='drawn'||paths.length<2)return paths;if(m==='cone')return coneOrder(paths);
  let x0=Infinity,y0=Infinity,x1=-Infinity,y1=-Infinity;for(const p of paths)for(const [x,y] of p.pts){x0=Math.min(x0,x);x1=Math.max(x1,x);y0=Math.min(y0,y);y1=Math.max(y1,y)}
@@ -1655,6 +1685,7 @@ $('txtEdit').addEventListener('change',e=>{if(e.target.matches('[data-tstep]')){
 $('txtEdit').addEventListener('click',e=>{const b=e.target.closest('[data-tx]'),it=S.texts[S.selT];if(!b||!it)return;const a=b.dataset.tx;
  if(a==='cx')it.cx=FW/2;if(a==='cy')it.cy=FH/2;if(a==='dup'){const n=newText(it.str,{...it,cy:it.cy-it.h*1.5});n.p=it.p;n.ar=it.ar;S.selT=S.texts.length-1}if(a==='del'){S.texts.splice(S.selT,1);S.selT=-1}renderTexts();draw()});
 const ES={
+"Single Cross":"Cruce sencillo",
 "Typewriter":"Máquina de escribir","Typewriter row height":"Alto de fila (máquina de escribir)",
 "Block by block (small squares, row by row)":"Bloque por bloque (cuadros pequeños, fila por fila)","Block size":"Tamaño del bloque",
 "My own seam order (Edit seams)":"Mi propio orden de costuras (Editar costuras)","Edit seams":"Editar costuras","Done editing seams":"Terminar de editar costuras",
