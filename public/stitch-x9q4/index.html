@@ -800,7 +800,7 @@ const FIELDS={
  fillGap:{lab:'Fill line spacing',len:true},
  fillAng:{lab:'Fill angle (degrees)'}
 };
-let S={shape:'pat',pat:'dbldiamond',unit:'in',w:18*IN,h:12*IN,r:10,len:3.175,rows:3,gap:6,zz:3,ang:0,cx:750,cy:500,pts:[],closed:false,dw:2*IN,dh:4*IN,dbl:IN/4,bord:true,grid:1,texts:[],selT:-1,startAt:0,field:'1500x1000',lock:true,ih:200,logoBox:'none',boxPad:IN/2,flipx:false,flipy:false,smooth:0,off:0,passes:1,outer:false,echo:0,echoGap:6.35,echoDir:'in',fill:'none',fillGap:12.7,fillAng:45,imgOff:[]};
+let S={shape:'pat',pat:'dbldiamond',unit:'in',w:55*IN,h:39*IN,r:10,len:3.175,rows:3,gap:6,zz:3,ang:0,cx:750,cy:500,pts:[],closed:false,dw:2*IN,dh:4*IN,dbl:IN/4,bord:true,grid:1,texts:[],selT:-1,startAt:0,field:'1500x1000',lock:true,ih:200,logoBox:'none',boxPad:IN/2,flipx:false,flipy:false,smooth:0,off:0,passes:1,outer:false,echo:0,echoGap:6.35,echoDir:'in',fill:'none',fillGap:12.7,fillAng:45,imgOff:[]};
 try{const s=JSON.parse(localStorage.getItem('spm-last'));if(s){if(s.len===3)s.len=3.175;if(s.shape==='diamond'){s.shape='pat';s.pat=s.dbl>0?'dbldiamond':'vdiamond'}if(s.shape==='pat'&&!s.pat)s.pat='dbldiamond';if(!s.field){s.cx=59*IN/2;s.cy=39*IN/2}S={...S,...s}}}catch(e){}
 function setField(id){id=({'59x39':'1500x1000','39x59':'1000x1500'})[id]||id;const f=FIELDSZ.find(z=>z[0]===id)||FIELDSZ[0];S.field=f[0];FW=f[1];FH=f[2]}
 const fieldName=()=>(FIELDSZ.find(z=>z[0]===S.field)||FIELDSZ[0])[3];
@@ -1080,7 +1080,7 @@ function renderFields(){
 }
 $('fields').addEventListener('change',e=>{if(e.target.matches('select[data-frac]')){if(e.target.value){S.len=+e.target.value*IN;renderFields();draw()}return}if(e.target.matches('select[data-k]')){const k=e.target.dataset.k,v=e.target.value;S[k]=isNaN(+v)?v:+v;draw();return}if(e.target.type!=='checkbox')return;const k=e.target.dataset.k;S[k]=e.target.checked;if(k==='lock'){if(!S.lock&&S.img)S.ih=S.w*S.img.ar;renderFields()}draw()});
 $('shapes').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
- if(b.dataset.p){const d=PAT.L.find(x=>x.id===b.dataset.p);S.shape='pat';S.pat=d.id;S.dw=d.def.a??S.dw;S.dh=d.def.b??d.def.a??S.dh;S.dbl=d.def.g??0;if(d.def.n)S.rows=d.def.n;if(S.w<150||S.h<100){S.w=18*IN;S.h=12*IN}if(d.panel){S.w=Math.min(d.panel[0],FW);S.h=Math.min(d.panel[1],FH);S.cx=FW/2;S.cy=FH/2;S.ang=0}S.bord=d.id!=='frame'&&d.id!=='starburst'?S.bord:false;S.logo=null}
+ if(b.dataset.p){const d=PAT.L.find(x=>x.id===b.dataset.p);S.shape='pat';S.pat=d.id;S.dw=d.def.a??S.dw;S.dh=d.def.b??d.def.a??S.dh;S.dbl=d.def.g??0;if(d.def.n)S.rows=d.def.n;S.w=Math.min(55*IN,FW);S.h=Math.min(39*IN,FH);S.cx=FW/2;S.cy=FH/2;S.ang=0;S.bord=d.id!=='frame'&&d.id!=='starburst'?S.bord:false;S.logo=null}
  else{S.shape=b.dataset.s;S.logo=null;if(S.shape==='file'&&!S.file)setTimeout(()=>$('cadFile').click(),0)}
  S.startAt=0;renderShapes();renderFields();draw()});
 $('cats').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;LIB.cat=b.dataset.c;renderShapes()});
@@ -1178,7 +1178,7 @@ For anything not covered by a preset shape (triangle, star, heart, hexagon, arro
 Reply with ONLY a JSON object, no other text:
 {"reply": "<your short message>", "settings": {<only the fields that change>} or null}
 Example: {"reply":"Listo: una caja con X de 50 × 100 mm, puntadas de 3 mm.","settings":{"shape":"boxx","w":50,"h":100,"len":3,"name":"Caja con X"}}`;
-RULES+='\n\nMACHINE RULE (from Fernando): his machine sews a 1500 × 1000 mm area (59 × 39 in). That is the default sewing area. Every stitch must stay inside it: never make a design wider than 1500 mm or taller than 1000 mm (or 1000 × 1500 when the sheet is turned). When someone asks for a full sheet, full panel or the biggest size, use 1500 × 1000 mm. If they ask for something bigger, keep it at the limit and tell them the machine maxes out at 1500 × 1000 mm (59 × 39 in).';
+RULES+='\n\nDEFAULT SIZE RULE (from Alan): every design defaults to 55 in wide × 39 in tall (1397 × 990.6 mm), centered on the field. Use that size unless the person asks for a different size; then use theirs.\n\nMACHINE RULE (from Fernando): his machine sews a 1500 × 1000 mm area (59 × 39 in). That is the default sewing area. Every stitch must stay inside it: never make a design wider than 1500 mm or taller than 1000 mm (or 1000 × 1500 when the sheet is turned). When someone asks for a full sheet, full panel or the biggest size, use 1500 × 1000 mm. If they ask for something bigger, keep it at the limit and tell them the machine maxes out at 1500 × 1000 mm (59 × 39 in).';
 RULES+='\n\nPATTERN LIBRARY (shape "pat"): set "shape":"pat" and "pat" to one of these ids for quilt/upholstery stitch patterns filling a w × h panel. Fields: dw = pattern size (width of one motif), dh = pattern height or row spacing, dbl = gap between double lines (0 = single), rows = count (starburst rays / frame rows), bord = border seam around the panel. Typical marine sizes: 2-4 inch motifs, 1/4 inch double-line gap. Ids: '+PAT.L.map(d=>d.id+' = '+d.name).join('; ')+'.';
 const turns=[];let sample,aiCtl=null,prevS=null;
 try{window.claude&&claude.use&&claude.use('sample').then(s=>{sample=s;if(s===null)aiOff()}).catch(()=>{sample=null;aiOff()})}catch(e){sample=null}
