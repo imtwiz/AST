@@ -263,7 +263,11 @@ label.chk input{width:22px;height:22px;accent-color:var(--mat)}
     <summary><span data-t>Save for the machine</span></summary>
     <div class="in save">
       <label class="f"><span class="lab" data-t>Pattern name</span><input id="name" value=""></label>
-      <div class="row" style="margin-top:0"><button class="btn pri big" id="saveDxf" data-t>Save DXF file</button><button class="btn alt big" id="savePlt" data-t>Save PLT file</button></div>
+      <label><span class="lab" data-t>Start sewing at</span><select id="seq"><option value="drawn" data-t>The order it was drawn</option><option value="bl" data-t>Bottom-left corner (shortest route)</option><option value="br" data-t>Bottom-right corner (shortest route)</option><option value="tl" data-t>Top-left corner (shortest route)</option><option value="tr" data-t>Top-right corner (shortest route)</option></select></label>
+      <div class="row" style="margin-top:0"><button class="btn pri big" id="saveDsr" data-t>Save DSR file (for the machine)</button></div>
+      <p class="mute" data-t>DSR is new: run the first file with the machine's preview or dry run before sewing.</p>
+      <div class="row" style="margin-top:0"><button class="btn alt big" id="saveDxf" data-t>Save DXF file</button><button class="btn alt big" id="savePlt" data-t>Save PLT file</button></div>
+      <div class="row" style="margin-top:0"><button class="btn sm" id="openCad" data-t>Open a DXF or DSR file</button><input type="file" id="cadFile" accept=".dxf,.DXF,.dsr,.DSR" hidden></div>
       <label class="chk"><input type="checkbox" id="linesOnly"> <span data-t>Old-style lines (try this if the CAD won't open the file)</span></label>
       <div class="row" style="margin-top:0"><button class="btn sm" id="copy" data-t>Copy DXF text instead</button><span id="toast" role="status" class="mute"></span></div>
       <div><span class="lab" data-t>My patterns</span><div class="row" style="margin-top:4px"><button class="btn sm" id="keep" data-t>Keep this one</button></div><div class="row" id="saved"></div></div>
@@ -763,6 +767,7 @@ const SHAPES=[
  {id:'circle',name:'Circle',icon:'<circle cx="26" cy="20" r="14"/>',f:['w','len']},
  {id:'bar',name:'Bar tack',icon:'<path d="M8 16L12 24L16 16L20 24L24 16L28 24L32 16L36 24L40 16L44 24"/>',f:['w','zz','len','ang']},
  {id:'image',name:'From a picture',icon:'<rect x="5" y="5" width="42" height="30" rx="3"/><circle cx="17" cy="15" r="4"/><path d="M7 33L20 21L28 28L35 22L46 32"/>',f:['w','lock','ih','len','ang','flipx','flipy','smooth','off','passes','outer','echo','echoGap','echoDir','fill','fillGap','fillAng','logoBox','boxPad']},
+ {id:'file',name:'Open a DXF or DSR file',icon:'<path d="M12 4H32L40 12V36H12Z"/><path d="M32 4V12H40M18 22H34M18 28H30"/>',f:['len','flipx','flipy']},
  {id:'free',name:'Draw my own',icon:'<path d="M8 30L18 10L30 26L44 8"/><circle cx="8" cy="30" r="2"/><circle cx="44" cy="8" r="2"/>',f:['len']}
 ];
 const FIELDS={
@@ -807,7 +812,115 @@ const fmt=(mm,d)=>S.unit==='in'?(mm/IN).toFixed(d??2):(+mm.toFixed(d??1)).toStri
 /* ---------- geometry (mm, y up, origin bottom-left of field) ---------- */
 function arc(cx,cy,r,a0,a1,n){const p=[];for(let i=0;i<=n;i++){const a=a0+(a1-a0)*i/n;p.push([cx+r*Math.cos(a),cy+r*Math.sin(a)])}return p}
 function rot(paths){const a=(S.ang||0)*Math.PI/180;if(!a)return paths;const c=Math.cos(a),s=Math.sin(a);return paths.map(p=>({...p,pts:p.pts.map(([x,y])=>{const dx=x-S.cx,dy=y-S.cy;return[S.cx+dx*c-dy*s,S.cy+dx*s+dy*c]})}))}
-function geom(){const sg=shapeGeom(),ko=textKnockouts();return (ko.length?clipOutside(sg,ko):sg).concat(textGeom())}
+function geom(){const sg=shapeGeom(),ko=textKnockouts();return orderPaths((ko.length?clipOutside(sg,ko):sg).concat(textGeom()))}
+/* ---------- opened files, sewing order, DSR ---------- */
+/* Richpeace DSR template-sewing files. Units 0.1 mm, 256-byte header, then 4-byte records
+   [cmd, flags, |dX|, |dY|]; flags 0x80 = X negative, 0x40 = Y negative.
+   cmd 1 = stitch, 2 = move with needle up, 10 = thread trim, 0 = end.
+   Each seam: 3-stitch back-tack at the start (forward 3, back 3) and at the end (back 3, forward 2), then trim. */
+const DSR = (() => {
+  const TACK = 3, JUMP = 70, MAXS = 120;
+  function read(buf) {
+    const b = new Uint8Array(buf), dv = new DataView(b.buffer, b.byteOffset, b.byteLength);
+    if (b.length < 260) throw new Error('short');
+    const hs = dv.getUint32(0x10, true) || 256, n = dv.getUint32(0x20, true) || 1e9;
+    const recs = []; let x = 0, y = 0;
+    for (let i = hs; i + 3 < b.length && recs.length < n; i += 4) {
+      const c = b[i], f = b[i + 1];
+      x += f & 0x80 ? -b[i + 2] : b[i + 2]; y += f & 0x40 ? -b[i + 3] : b[i + 3];
+      recs.push({ c, x, y }); if (c === 0) break;
+    }
+    return recs;
+  }
+  const eq = (a, b) => a && b && a[0] === b[0] && a[1] === b[1];
+  // Seams as needle points (0.1 mm), back-tacks removed.
+  function seams(recs) {
+    const raw = []; let cur = null;
+    for (const r of recs) {
+      if (r.c === 1) { if (!cur) { cur = []; raw.push(cur) } if (!eq(cur[cur.length - 1], [r.x, r.y])) cur.push([r.x, r.y]) }
+      else if (r.c !== 2) cur = null;
+    }
+    return raw.map(s => {
+      if (s.length > 8 && eq(s[4], s[2]) && eq(s[5], s[1]) && eq(s[6], s[0]) && eq(s[7], s[1])) s = [s[0]].concat(s.slice(7));
+      const n = s.length;
+      if (n > 9 && eq(s[n - 1], s[n - 7]) && eq(s[n - 2], s[n - 8]) && eq(s[n - 3], s[n - 9]) && eq(s[n - 4], s[n - 8]) && eq(s[n - 5], s[n - 7])) s = s.slice(0, n - 5);
+      else if (n > 10 && eq(s[n - 1], s[n - 7]) && eq(s[n - 2], s[n - 6]) && eq(s[n - 2], s[n - 8]) && eq(s[n - 3], s[n - 5]) && eq(s[n - 3], s[n - 9]) && eq(s[n - 4], s[n - 10])) s = s.slice(0, n - 6);
+      return s;
+    }).filter(s => s.length > 1);
+  }
+  // seams: arrays of [x,y] needle points in 0.1 mm. Returns Uint8Array.
+  function write(segs, opt = {}) {
+    const tack = opt.tack ?? TACK, out = []; segs = segs.filter(s => s.length > 1);
+    if (!segs.length) throw new Error('empty');
+    const o = segs[0][0].map(Math.round); let px = 0, py = 0, sx = 0x80, sy = 0;
+    const rec = (c, x, y) => { const dx = x - px, dy = y - py; if (dx) sx = dx < 0 ? 0x80 : 0; if (dy) sy = dy < 0 ? 0x40 : 0; out.push([c, sx | sy, Math.abs(dx), Math.abs(dy)]); px = x; py = y };
+    const put = (c, x, y) => { const n = Math.ceil(Math.max(Math.abs(x - px), Math.abs(y - py)) / MAXS); const ax = px, ay = py; for (let k = 1; k < n; k++) rec(c, Math.round(ax + (x - ax) * k / n), Math.round(ay + (y - ay) * k / n)); rec(c, x, y) };
+    segs.forEach((s, si) => {
+      const p = s.map(([x, y]) => [Math.round(x) - o[0], Math.round(y) - o[1]]).filter((q, i, a) => !i || !eq(q, a[i - 1]));
+      if (p.length < 2) return;
+      if (si) { const [tx, ty] = p[0], qx = px, qy = py, n = Math.ceil(Math.hypot(tx - qx, ty - qy) / JUMP);
+        for (let k = 1; k <= n; k++) rec(2, Math.floor(qx + (tx - qx) * k / n), Math.floor(qy + (ty - qy) * k / n)); rec(2, tx, ty); out.pop() }
+      put(1, p[0][0], p[0][1]);
+      const t = Math.min(tack, p.length - 1), e = p.length - 1;
+      for (let k = 1; k <= t; k++) put(1, ...p[k]);
+      for (let k = t - 1; k >= 0; k--) put(1, ...p[k]);
+      for (let k = 1; k <= e; k++) put(1, ...p[k]);
+      for (let k = 1; k <= t; k++) put(1, ...p[e - k]);
+      for (let k = t - 1; k >= 1; k--) put(1, ...p[e - k]);
+      out.push([10, 0x80, 0, 0]);
+    });
+    out.push([0, 0x80, 0, 0]);
+    let x = 0, y = 0, x0 = 0, x1 = 0, y0 = 0, y1 = 0;
+    for (const [, f, a, b] of out) { x += f & 0x80 ? -a : a; y += f & 0x40 ? -b : b; x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y) }
+    const u = new Uint8Array(256 + out.length * 4), dv = new DataView(u.buffer);
+    dv.setUint32(0, 0x40000000, true); dv.setUint32(0x10, 256, true); dv.setUint32(0x20, out.length, true);
+    dv.setUint32(0x24, opt.id ?? ((0xEA0C0000 + (Math.floor(Date.now() / 1000) & 0xFFFF)) >>> 0), true);
+    [-x0, x1, -y0, y1, -x0 - 1000, -y0 - 1000, 1000, 1000].forEach((v, i) => dv.setInt32(0x30 + i * 4, v, true));
+    out.forEach((r, i) => u.set(r, 256 + i * 4));
+    return u;
+  }
+  return { read, seams, write };
+})();
+
+function fileGeom(){const F=S.file;if(!F||!F.paths||!F.paths.length)return[];
+ let x0=Infinity,y0=Infinity,x1=-Infinity,y1=-Infinity;for(const p of F.paths)for(const [x,y] of p){x0=Math.min(x0,x);x1=Math.max(x1,x);y0=Math.min(y0,y);y1=Math.max(y1,y)}
+ const mx=(x0+x1)/2,my=(y0+y1)/2;S.w=x1-x0;S.h=y1-y0;
+ return F.paths.map(p=>({raw:!!F.raw,closed:p.length>2&&p[0][0]===p[p.length-1][0]&&p[0][1]===p[p.length-1][1],pts:p.map(([x,y])=>[S.cx+(S.flipx?mx-x:x-mx),S.cy+(S.flipy?my-y:y-my)])}))}
+function orderPaths(paths){const m=S.seq||'drawn';if(m==='drawn'||paths.length<2)return paths;
+ let x0=Infinity,y0=Infinity,x1=-Infinity,y1=-Infinity;for(const p of paths)for(const [x,y] of p.pts){x0=Math.min(x0,x);x1=Math.max(x1,x);y0=Math.min(y0,y);y1=Math.max(y1,y)}
+ let at=[m[1]==='l'?x0:x1,m[0]==='b'?y0:y1];const left=paths.slice(),out=[];
+ while(left.length){let bi=0,bj=0,br=false,bd=Infinity;
+  left.forEach((p,i)=>{const q=p.pts,n=q.length,d2=([x,y])=>(x-at[0])**2+(y-at[1])**2;
+   if(p.closed&&!p.raw){for(let j=0;j<n-1;j++){const d=d2(q[j]);if(d<bd){bd=d;bi=i;bj=j;br=false}}}
+   else{let d=d2(q[0]);if(d<bd){bd=d;bi=i;bj=0;br=false}d=d2(q[n-1]);if(d<bd){bd=d;bi=i;bj=0;br=true}}});
+  const p=left.splice(bi,1)[0];let q=p.pts;
+  if(br)q=q.slice().reverse();else if(bj){const r=q.slice(0,-1);q=r.slice(bj).concat(r.slice(0,bj));q.push(q[0])}
+  out.push({...p,pts:q});at=q[q.length-1]}
+ return out}
+function dsrBytes(){const {out}=stitches(exportPaths());return DSR.write(out.map(s=>s.map(([x,y])=>[x*10,y*10])))}
+function parseDXF(t){const L=t.split(/\r?\n/).map(v=>v.trim()),pairs=[];for(let i=0;i+1<L.length;i+=2)pairs.push([L[i],L[i+1]]);
+ let sc=0;const iu=pairs.findIndex(([c,v])=>c==='9'&&v==='$INSUNITS');if(iu>=0){const u=+pairs[iu+1][1];sc={1:25.4,2:304.8,4:1,5:10,6:1000}[u]||0}
+ const paths=[];let i=pairs.findIndex(([c,v])=>c==='2'&&v==='ENTITIES');if(i<0)i=0;
+ const ent=()=>{const e={type:pairs[i][1],g:[]};i++;while(i<pairs.length&&pairs[i][0]!=='0'){e.g.push(pairs[i]);i++}return e};
+ const val=(e,c)=>{const f=e.g.find(g=>g[0]===c);return f?parseFloat(f[1]):0},all=(e,c)=>e.g.filter(g=>g[0]===c).map(g=>parseFloat(g[1]));
+ const arc=(cx,cy,r,a0,a1)=>{if(a1<=a0)a1+=360;const n=Math.max(8,Math.ceil((a1-a0)/5)),p=[];for(let k=0;k<=n;k++){const a=(a0+(a1-a0)*k/n)*Math.PI/180;p.push([cx+r*Math.cos(a),cy+r*Math.sin(a)])}return p};
+ while(i<pairs.length){if(pairs[i][0]!=='0'){i++;continue}const ty=pairs[i][1];if(ty==='ENDSEC'||ty==='EOF')break;const e=ent();
+  if(ty==='LINE')paths.push([[val(e,'10'),val(e,'20')],[val(e,'11'),val(e,'21')]]);
+  else if(ty==='LWPOLYLINE'){const xs=all(e,'10'),ys=all(e,'20'),p=xs.map((x,k)=>[x,ys[k]]);if(val(e,'70')&1&&p.length>2)p.push(p[0]);paths.push(p)}
+  else if(ty==='POLYLINE'){const cl=val(e,'70')&1,p=[];while(i<pairs.length&&pairs[i][1]==='VERTEX'){const v=ent();p.push([val(v,'10'),val(v,'20')])}if(i<pairs.length&&pairs[i][1]==='SEQEND')ent();if(cl&&p.length>2)p.push(p[0]);paths.push(p)}
+  else if(ty==='CIRCLE')paths.push(arc(val(e,'10'),val(e,'20'),val(e,'40'),0,360));
+  else if(ty==='ARC')paths.push(arc(val(e,'10'),val(e,'20'),val(e,'40'),val(e,'50'),val(e,'51')));
+  else if(ty==='SPLINE'){const xs=all(e,'11').length?all(e,'11'):all(e,'10'),ys=all(e,'21').length?all(e,'21'):all(e,'20');paths.push(xs.map((x,k)=>[x,ys[k]]))}}
+ // join loose lines end to end
+ const tol=0.01,j=[];for(const p of paths.filter(p=>p.length>1)){const l=j[j.length-1];if(l&&Math.hypot(l[l.length-1][0]-p[0][0],l[l.length-1][1]-p[0][1])<tol)l.push(...p.slice(1));else j.push(p.slice())}
+ if(!sc){let m=0;for(const p of j)for(const [x,y] of p)m=Math.max(m,Math.abs(x),Math.abs(y));sc=m<=60?25.4:1} // no units saved: small drawings are inches
+ return j.map(p=>p.map(([x,y])=>[x*sc,y*sc]))}
+function openCad(file){if(!file)return;const name=file.name.replace(/\.[^.]+$/,''),r=new FileReader();
+ const done=(paths,raw)=>{if(!paths.length)return toast(tr('Could not read that file.'));S.file={name,paths,raw};S.shape='file';S.logo=null;S.flipx=false;S.flipy=false;S.startAt=0;S.cx=FW/2;S.cy=FH/2;if(!nameTouched)$('name').value=name;renderShapes();renderFields();draw();
+  if(raw){const n=paths.reduce((a,p)=>a+p.length,0);toast(tr('Opened')+' '+file.name+': '+paths.length+' '+tr('seams')+', '+n+' '+tr('stitches'))}else toast(tr('Opened')+' '+file.name)};
+ if(/\.dsr$/i.test(file.name)){r.onload=()=>{try{done(DSR.seams(DSR.read(r.result)).map(p=>p.map(([x,y])=>[x/10,y/10])),true)}catch(e){toast(tr('Could not read that file.'))}};r.readAsArrayBuffer(file)}
+ else{r.onload=()=>{try{done(parseDXF(r.result),false)}catch(e){toast(tr('Could not read that file.'))}};r.readAsText(file)}}
+
 function shapeGeom(){
  const {cx,cy}=S,w=Math.max(1,S.w),h=Math.max(1,S.h),x0=cx-w/2,x1=cx+w/2,y0=cy-h/2,y1=cy+h/2;
  switch(S.shape){
@@ -836,6 +949,7 @@ function shapeGeom(){
   case 'pat':{const p=PAT.L.find(d=>d.id===S.pat)||PAT.L[0];const ls=PAT.build(p.id,w,h,{a:S.dw,b:S.dh,g:S.dbl,n:S.rows});
    const out=ls.map(l=>({pts:l.map(([x,y])=>[x0+x,y0+y])}));if(S.bord)out.push({pts:[[x0,y0],[x1,y0],[x1,y1],[x0,y1],[x0,y0]],closed:true});return rot(out)}
   case 'image':return imageGeom();
+  case 'file':return fileGeom();
   case 'none':return [];
   case 'free':{const p=S.pts.slice();if(S.closed&&p.length>2)p.push(p[0]);return p.length?[{pts:p,closed:S.closed}]:[]}
  }return[];
@@ -932,7 +1046,7 @@ function renderShapes(){
  $('shapes').innerHTML=pats.map(d=>`<button class="pc" type="button" data-p="${d.id}" aria-pressed="${S.shape==='pat'&&S.pat===d.id}">${d.pop?`<span class="pop">${tr('Popular')}</span>`:''}${thumb(d.id)}<span class="nm">${tr(d.name)}</span></button>`).join('')
   +basics.map(s=>`<button class="pc basic" type="button" data-s="${s.id}" aria-pressed="${s.id===S.shape&&!(s.id==='image'&&S.logo)}"><svg class="ic" viewBox="0 0 52 40">${s.icon}</svg><span class="nm">${tr(s.name)}</span></button>`).join('')
   ||`<p class="mute">${tr('No patterns match.')}</p>`;
- const cur=S.shape==='pat'?tr((PAT.L.find(d=>d.id===S.pat)||PAT.L[0]).name):S.shape==='image'&&S.logo?S.logo:tr((SHAPES.find(x=>x.id===S.shape)||{name:''}).name);
+ const cur=S.shape==='pat'?tr((PAT.L.find(d=>d.id===S.pat)||PAT.L[0]).name):S.shape==='file'&&S.file?S.file.name:S.shape==='image'&&S.logo?S.logo:tr((SHAPES.find(x=>x.id===S.shape)||{name:''}).name);
  $('curName').textContent=cur;if(typeof nameTouched!=='undefined'&&!nameTouched)$('name').value=cur;
 }
 function renderFields(){
@@ -951,7 +1065,7 @@ function renderFields(){
 $('fields').addEventListener('change',e=>{if(e.target.matches('select[data-frac]')){if(e.target.value){S.len=+e.target.value*IN;renderFields();draw()}return}if(e.target.matches('select[data-k]')){const k=e.target.dataset.k,v=e.target.value;S[k]=isNaN(+v)?v:+v;draw();return}if(e.target.type!=='checkbox')return;const k=e.target.dataset.k;S[k]=e.target.checked;if(k==='lock'){if(!S.lock&&S.img)S.ih=S.w*S.img.ar;renderFields()}draw()});
 $('shapes').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
  if(b.dataset.p){const d=PAT.L.find(x=>x.id===b.dataset.p);S.shape='pat';S.pat=d.id;S.dw=d.def.a??S.dw;S.dh=d.def.b??d.def.a??S.dh;S.dbl=d.def.g??0;if(d.def.n)S.rows=d.def.n;if(S.w<150||S.h<100){S.w=18*IN;S.h=12*IN}if(d.panel){S.w=Math.min(d.panel[0],FW);S.h=Math.min(d.panel[1],FH);S.cx=FW/2;S.cy=FH/2;S.ang=0}S.bord=d.id!=='frame'&&d.id!=='starburst'?S.bord:false;S.logo=null}
- else{S.shape=b.dataset.s;S.logo=null}
+ else{S.shape=b.dataset.s;S.logo=null;if(S.shape==='file'&&!S.file)setTimeout(()=>$('cadFile').click(),0)}
  S.startAt=0;renderShapes();renderFields();draw()});
 $('cats').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;LIB.cat=b.dataset.c;renderShapes()});
 $('libSearch').addEventListener('input',e=>{LIB.q=e.target.value.trim().toLowerCase();renderShapes()});
@@ -997,15 +1111,16 @@ let dl=null;try{window.claude&&claude.use&&claude.use('downloads').then(d=>{dl=d
 function empty(){return !exportPaths().some(p=>p.pts.length>1)}
 async function save(ext){
  if(empty())return toast(tr('Nothing to save yet — add at least two points.'));
- const data=ext==='dxf'?dxf():plt(),name=fname(ext);
+ const data=ext==='dxf'?dxf():ext==='dsr'?dsrBytes():plt(),name=fname(ext).replace(/\.dsr$/,'.DSR');
  histRecord(ext,name);
  if(dl){try{await dl.save({filename:name,data});toast(tr('Saved')+' '+name);return}catch(e){toast(tr('Save was cancelled. You can use Copy instead.'));return}}
  if(!window.claude){try{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([data],{type:'application/octet-stream'}));a.download=name;document.body.append(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},2000);toast(tr('Saved')+' '+name);return}catch(e){}}
+ if(ext==='dsr')return toast(tr('Could not save here. Open the page in Chrome to save DSR files.'));
  copyText(data,tr('Copied. Paste into Notepad and save as')+' '+name+' '+tr('(choose "All files").'));
 }
 async function copyText(t,msg){try{await navigator.clipboard.writeText(t);toast(msg)}catch(e){toast(tr('Could not copy here.'))}}
 let nameTouched=false;$('name').addEventListener('input',()=>{nameTouched=!!$('name').value.trim()});
-$('saveDxf').onclick=()=>save('dxf');$('savePlt').onclick=()=>save('plt');
+$('saveDxf').onclick=()=>save('dxf');$('saveDsr').onclick=()=>save('dsr');$('openCad').onclick=()=>$('cadFile').click();$('cadFile').addEventListener('change',e=>{openCad(e.target.files[0]);e.target.value=''});$('seq').value=S.seq||'drawn';$('seq').addEventListener('change',e=>{S.seq=e.target.value;S.startAt=0;draw()});$('savePlt').onclick=()=>save('plt');
 $('copy').onclick=()=>{if(empty())return toast(tr('Nothing to copy yet.'));histRecord('dxf',fname('dxf'));copyText(dxf(),tr('Copied. Paste into Notepad and save as')+' '+fname('dxf')+' '+tr('(choose "All files").'))};
 
 /* ---------- kept patterns ---------- */
@@ -1323,6 +1438,12 @@ $('txtEdit').addEventListener('change',e=>{if(e.target.matches('[data-tstep]')){
 $('txtEdit').addEventListener('click',e=>{const b=e.target.closest('[data-tx]'),it=S.texts[S.selT];if(!b||!it)return;const a=b.dataset.tx;
  if(a==='cx')it.cx=FW/2;if(a==='cy')it.cy=FH/2;if(a==='dup'){const n=newText(it.str,{...it,cy:it.cy-it.h*1.5});n.p=it.p;n.ar=it.ar;S.selT=S.texts.length-1}if(a==='del'){S.texts.splice(S.selT,1);S.selT=-1}renderTexts();draw()});
 const ES={
+"Open a DXF or DSR file":"Abrir un archivo DXF o DSR","Start sewing at":"Empezar a coser en","The order it was drawn":"El orden en que se dibujó",
+"Bottom-left corner (shortest route)":"Esquina inferior izquierda (ruta más corta)","Bottom-right corner (shortest route)":"Esquina inferior derecha (ruta más corta)",
+"Top-left corner (shortest route)":"Esquina superior izquierda (ruta más corta)","Top-right corner (shortest route)":"Esquina superior derecha (ruta más corta)",
+"Save DSR file (for the machine)":"Guardar archivo DSR (para la máquina)","DSR is new: run the first file with the machine's preview or dry run before sewing.":"El DSR es nuevo: prueba el primer archivo con la vista previa o en vacío de la máquina antes de coser.",
+"Could not read that file.":"No se pudo leer ese archivo.","Opened":"Abierto","seams":"costuras","stitches":"puntadas",
+"Could not save here. Open the page in Chrome to save DSR files.":"No se pudo guardar aquí. Abre la página en Chrome para guardar archivos DSR.",
 "Stitch Pattern Maker":"Creador de patrones de costura","Pick a shape, type the size, save the file.":"Elige una figura, escribe la medida y guarda el archivo.",
 "Tell it what to make":"Dime qué hacer","Type what you want, in English or Spanish.":"Escribe lo que quieres, en español o en inglés.",
 "e.g. a 2 × 3 inch box with an X, 1/8 inch stitches":"p. ej. una caja con X de 2 × 3 pulgadas, puntada de 1/8",
