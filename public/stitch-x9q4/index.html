@@ -998,8 +998,8 @@ function typewriterOrder(paths){const raw=paths.filter(p=>p.raw),src=paths.filte
  const walk=(k,e)=>{const pts=[nodes[k].p];for(;;){e.u=true;k=oth(e,k);pts.push(nodes[k].p);if(deg(k)!==2)break;const n=nodes[k].e.find(f=>!f.u);if(!n)break;e=n}return pts};
  nodes.forEach((n,k)=>{if(deg(k)!==2)for(const e of n.e)if(!e.u)pieces.push(walk(k,e))});
  nodes.forEach((n,k)=>{for(const e of n.e)if(!e.u)pieces.push(walk(k,e))}); // closed loops
- // rows = the strips between one junction height and the next lower one; nothing below a row is sewn until the row is done
- const ys=[...new Set(nodes.map(n=>Math.round(n.p[1]*10)/10))].sort((a,b)=>b-a);
+ // rows are exactly one needle length (stitch length) tall, from the top of the design down
+ let yt=-Infinity,yb=Infinity;for(const n of nodes){yt=Math.max(yt,n.p[1]);yb=Math.min(yb,n.p[1])}const L=Math.max(0.5,S.len||3.175),ys=[];for(let y=yt;y>yb-1e-6;y-=L)ys.push(y);if(ys[ys.length-1]>yb+1e-6)ys.push(yb);
  const band=y=>{let lo=0,hi=ys.length-1;while(lo<hi){const m=(lo+hi+1)>>1;if(ys[m]>=y-0.05)lo=m;else hi=m-1}return lo};
  const bands=ys.map(()=>[]);
  for(const q of pieces){let cur=null,cb=-1;
