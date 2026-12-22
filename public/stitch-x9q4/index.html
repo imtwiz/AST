@@ -160,7 +160,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
       <svg id="board" viewBox="-52 -24 976 648" aria-label="Sewing field preview"></svg>
       <div class="warn" id="warn" data-t>Part of this pattern runs off the sewing field. Make it smaller or move it.</div>
       <div class="stats"><span id="stats" class="st"></span></div>
-      <div class="row" style="margin-top:8px;align-items:center;gap:10px;flex-wrap:wrap"><button class="btn pri" id="simBtn" data-t>Preview stitching (10×)</button><label style="display:flex;align-items:center;gap:6px"><span class="lab" style="margin:0" data-t>Stitching order</span><select id="simSeq"><option value="custom" data-t>My own seam order (Edit seams)</option><option value="typewriter" data-t>Typewriter</option><option value="singlecross" data-t>Single Cross</option><option value="blocks" data-t>Block by block (small squares, row by row)</option><option value="sections" data-t>Section by section from the top-left</option><option value="rows" data-t>Row by row from the top (left to right)</option><option value="cone" data-t>Top-left corner, shading outward (left to right)</option><option value="tl" data-t>Top-left corner (shortest route)</option><option value="drawn" data-t>The order it was drawn</option><option value="bl" data-t>Bottom-left corner (shortest route)</option><option value="br" data-t>Bottom-right corner (shortest route)</option><option value="tr" data-t>Top-right corner (shortest route)</option></select></label><label style="display:flex;align-items:center;gap:6px"><span class="lab" style="margin:0" data-t>Machine speed (stitches/min)</span><input id="simSpm" type="number" min="100" max="3000" step="50" value="800" style="width:90px"></label><span id="simStat" class="mute"></span></div>
+      <div class="row" style="margin-top:8px;align-items:center;gap:10px;flex-wrap:wrap"><button class="btn pri" id="simBtn" data-t>Preview stitching</button><label style="display:flex;align-items:center;gap:6px"><span class="lab" style="margin:0" data-t>Preview speed</span><input id="simX" type="range" min="1" max="250" step="1" value="10" style="width:160px"><b id="simXv">10×</b></label><label style="display:flex;align-items:center;gap:6px"><span class="lab" style="margin:0" data-t>Stitching order</span><select id="simSeq"><option value="custom" data-t>My own seam order (Edit seams)</option><option value="typewriter" data-t>Typewriter</option><option value="singlecross" data-t>Single Cross</option><option value="blocks" data-t>Block by block (small squares, row by row)</option><option value="sections" data-t>Section by section from the top-left</option><option value="rows" data-t>Row by row from the top (left to right)</option><option value="cone" data-t>Top-left corner, shading outward (left to right)</option><option value="tl" data-t>Top-left corner (shortest route)</option><option value="drawn" data-t>The order it was drawn</option><option value="bl" data-t>Bottom-left corner (shortest route)</option><option value="br" data-t>Bottom-right corner (shortest route)</option><option value="tr" data-t>Top-right corner (shortest route)</option></select></label><label style="display:flex;align-items:center;gap:6px"><span class="lab" style="margin:0" data-t>Machine speed (stitches/min)</span><input id="simSpm" type="number" min="100" max="3000" step="50" value="800" style="width:90px"></label><span id="simStat" class="mute"></span></div>
       <div class="row" style="margin-top:6px;align-items:center;gap:8px;flex-wrap:wrap"><button class="btn alt" id="seamEdit" data-t>Edit seams</button><span id="seamTools" hidden><button class="btn sm" id="seamNew" data-t>Start a new order</button> <button class="btn sm" id="seamUndo" data-t>Undo last</button> <span id="seamHelp" class="mute" data-t>Click the seams in the order you want them sewn. Click a numbered seam again to flip its direction. Seams you skip are sewn last, top to bottom.</span></span></div>
     </div>
     <div class="nudge"><span class="lab" data-t>Move</span><button class="btn sm" data-n="-10,0" data-t>◀ Left</button><button class="btn sm" data-n="10,0" data-t>Right ▶</button><button class="btn sm" data-n="0,10" data-t>▲ Up</button><button class="btn sm" data-n="0,-10" data-t>▼ Down</button><button class="btn sm" id="center" data-t>Center on field</button><label class="stepl"><span data-t>Step</span> <select id="stepSel"></select></label></div>
@@ -1118,18 +1118,18 @@ function dsrBytes(){const {out}=stitches(exportPaths());return DSR.write(out.map
 /* Stitch preview: replays the exact DSR file (back-tacks, moves and trims) at 10× the machine's speed. */
 let SIM=null;
 const _drawBase=draw;draw=function(){_drawBase.apply(this,arguments);if(SEAM)seamOverlay()};
-function simStop(redraw){if(!SIM)return;cancelAnimationFrame(SIM.raf);SIM=null;$('simBtn').textContent=tr('Preview stitching (10×)');$('simStat').textContent='';if(redraw)draw()}
+function simStop(redraw){if(!SIM)return;cancelAnimationFrame(SIM.raf);SIM=null;$('simBtn').textContent=tr('Preview stitching');$('simStat').textContent='';if(redraw)draw()}
 function simStart(){if(SIM)return simStop(true);if(empty())return toast(tr('Nothing to save yet — add at least two points.'));
  let recs,o;try{recs=DSR.read(dsrBytes());o=stitches(exportPaths()).out.find(s=>s.length>1)[0]}catch(e){return toast(tr('Could not make the stitch preview.'))}
  const P=recs.map(r=>({c:r.c,x:o[0]-r.x/10,y:FH-(o[1]-r.y/10)})),k=Math.max(FW,FH)/900,ns='http://www.w3.org/2000/svg',board=$('board');
  board.querySelectorAll(':scope > *').forEach(e=>e.style.opacity='.25');
  const g=document.createElementNS(ns,'g');g.setAttribute('id','sim');board.appendChild(g);
  const nd=document.createElementNS(ns,'circle');nd.setAttribute('r',5*k);nd.setAttribute('fill','none');nd.setAttribute('stroke','#ff4d4d');nd.setAttribute('stroke-width',2*k);board.appendChild(nd);
- const spm=S.spm||800,rate=spm/60*10,total=P.length;let i=1,t0=performance.now(),acc=0;
+ const spm=S.spm||800,rate=spm/60,total=P.length;let i=1,t0=performance.now(),acc=0;
  const fmt=sec=>{sec=Math.round(sec);return Math.floor(sec/60)+':'+String(sec%60).padStart(2,'0')};
  const realMin=P.filter(p=>p.c===1).length/spm;
  SIM={raf:0};$('simBtn').textContent=tr('Stop preview');
- const step=now=>{if(!SIM)return;acc+=(now-t0)/1000*rate;t0=now;const n=Math.floor(acc);acc-=n;
+ const step=now=>{if(!SIM)return;acc+=(now-t0)/1000*rate*(S.simx||10);t0=now;const n=Math.floor(acc);acc-=n;
   if(n>0){let ds='',dj='';const end=Math.min(total,i+n);
    for(;i<end;i++){const a=P[i-1],b=P[i];if(b.c===1)ds+=`M${a.x.toFixed(1)} ${a.y.toFixed(1)}L${b.x.toFixed(1)} ${b.y.toFixed(1)}`;else if(b.c===2)dj+=`M${a.x.toFixed(1)} ${a.y.toFixed(1)}L${b.x.toFixed(1)} ${b.y.toFixed(1)}`}
    if(ds){const e=document.createElementNS(ns,'path');e.setAttribute('d',ds);e.setAttribute('stroke','#ffd84d');e.setAttribute('stroke-width',1.6*k);e.setAttribute('fill','none');e.setAttribute('stroke-linecap','round');g.appendChild(e)}
@@ -1137,7 +1137,7 @@ function simStart(){if(SIM)return simStop(true);if(empty())return toast(tr('Noth
    const c=P[Math.min(i,total)-1];nd.setAttribute('cx',c.x);nd.setAttribute('cy',c.y);
    const sewn=P.slice(0,i).filter(p=>p.c===1).length;
    $('simStat').textContent=`${tr('Stitch')} ${sewn.toLocaleString()} / ${P.filter(p=>p.c===1).length.toLocaleString()} · ${tr('machine time')} ${fmt(sewn/spm*60)} / ${fmt(realMin*60)}`}
-  if(i>=total){$('simBtn').textContent=tr('Preview stitching (10×)');SIM=null;toast(tr('Preview finished.'));return}
+  if(i>=total){$('simBtn').textContent=tr('Preview stitching');SIM=null;toast(tr('Preview finished.'));return}
   SIM.raf=requestAnimationFrame(step)};
  SIM.raf=requestAnimationFrame(step)}
 
@@ -1251,7 +1251,7 @@ function stitches(paths){
 }
 
 /* ---------- drawing ---------- */
-function draw(){if(SIM){cancelAnimationFrame(SIM.raf);SIM=null;const sb=document.getElementById('simBtn');if(sb)sb.textContent=tr('Preview stitching (10×)');const st=document.getElementById('simStat');if(st)st.textContent=''}{const bt=document.getElementById('bordToggle');if(bt){bt.checked=!!S.bord;document.getElementById('bordRow').hidden=S.shape!=='pat'}}
+function draw(){if(SIM){cancelAnimationFrame(SIM.raf);SIM=null;const sb=document.getElementById('simBtn');if(sb)sb.textContent=tr('Preview stitching');const st=document.getElementById('simStat');if(st)st.textContent=''}{const bt=document.getElementById('bordToggle');if(bt){bt.checked=!!S.bord;document.getElementById('bordRow').hidden=S.shape!=='pat'}}
  const k=Math.max(FW,FH)/900;
  const paths=geom(),{out,total}=stitches(paths),Y=y=>(FH-y).toFixed(2);
  let g='';
@@ -1364,7 +1364,7 @@ async function save(ext){
 }
 async function copyText(t,msg){try{await navigator.clipboard.writeText(t);toast(msg)}catch(e){toast(tr('Could not copy here.'))}}
 let nameTouched=false;$('name').addEventListener('input',()=>{nameTouched=!!$('name').value.trim()});
-$('saveDxf').onclick=()=>save('dxf');$('saveDsr').onclick=()=>save('dsr');$('simBtn').onclick=simStart;
+$('saveDxf').onclick=()=>save('dxf');$('saveDsr').onclick=()=>save('dsr');$('simBtn').onclick=simStart;$('simX').value=S.simx||10;$('simXv').textContent=(S.simx||10)+'×';$('simX').addEventListener('input',e=>{S.simx=+e.target.value;$('simXv').textContent=S.simx+'×'});
  $('seamEdit').onclick=()=>{SEAM=!SEAM;$('seamEdit').textContent=tr(SEAM?'Done editing seams':'Edit seams');$('seamTools').hidden=!SEAM;draw()};
  $('seamNew').onclick=()=>{S.seq='custom';S.custom=[];$('seq').value='custom';$('simSeq').value='custom';$('secRow').hidden=_sh('custom');S.startAt=0;draw()};
  $('seamUndo').onclick=()=>{if(S.custom&&S.custom.length){S.custom.pop();S.startAt=0;draw()}};$('simSpm').value=S.spm||800;$('simSpm').addEventListener('change',e=>{S.spm=Math.min(3000,Math.max(100,+e.target.value||800));e.target.value=S.spm;draw()});$('sendUsb').onclick=sendUsb;$('usbPick').onclick=()=>sendUsb(true);usbInit();$('openCad').onclick=()=>$('cadFile').click();$('cadFile').addEventListener('change',e=>{openCad(e.target.files[0]);e.target.value=''});$('seq').value=S.seq||'sections';$('simSeq').value=S.seq||'sections';$('secSize').value=String(S.sec||12);$('secRow').hidden=_sh(S.seq||'sections');$('blkSize').value=String(S.blk||1);$('blkSize').addEventListener('change',e=>{S.blk=+e.target.value;S.startAt=0;draw()});$('secSize').addEventListener('change',e=>{S.sec=+e.target.value;S.startAt=0;draw()});$('simSeq').addEventListener('change',e=>{S.seq=e.target.value;$('seq').value=S.seq;$('secRow').hidden=_sh(S.seq);S.startAt=0;draw();simStart()});$('joinSeams').checked=S.join!==false;$('bordToggle').addEventListener('change',e=>{S.bord=e.target.checked;S.startAt=0;renderFields();draw()});$('joinSeams').addEventListener('change',e=>{S.join=e.target.checked;S.startAt=0;draw()});$('seq').addEventListener('change',e=>{S.seq=e.target.value;$('simSeq').value=S.seq;$('secRow').hidden=_sh(S.seq);S.startAt=0;draw()});$('savePlt').onclick=()=>save('plt');
@@ -1685,6 +1685,7 @@ $('txtEdit').addEventListener('change',e=>{if(e.target.matches('[data-tstep]')){
 $('txtEdit').addEventListener('click',e=>{const b=e.target.closest('[data-tx]'),it=S.texts[S.selT];if(!b||!it)return;const a=b.dataset.tx;
  if(a==='cx')it.cx=FW/2;if(a==='cy')it.cy=FH/2;if(a==='dup'){const n=newText(it.str,{...it,cy:it.cy-it.h*1.5});n.p=it.p;n.ar=it.ar;S.selT=S.texts.length-1}if(a==='del'){S.texts.splice(S.selT,1);S.selT=-1}renderTexts();draw()});
 const ES={
+"Preview stitching":"Vista previa de costura","Preview speed":"Velocidad de la vista previa",
 "Single Cross":"Cruce sencillo",
 "Typewriter":"Máquina de escribir","Typewriter row height":"Alto de fila (máquina de escribir)",
 "Block by block (small squares, row by row)":"Bloque por bloque (cuadros pequeños, fila por fila)","Block size":"Tamaño del bloque",
