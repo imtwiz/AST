@@ -5,8 +5,9 @@ SITE = 'https://uniquecustomupholstery.net'
 PHONE, TEL = '727-916-1620', '+17279161620'
 IG = 'https://www.instagram.com/uniquecustomupholstery/'
 # Instagram posts from the shop's account: (code, kind)
-POSTS = [('DZFW7vgElsx','p'),('DVcHjYGja3t','reel'),('DKZtO8yR4uj','p'),('DLFhvvIsfoE','reel'),('DIm4VILsKQ1','p'),('DVYrn9pDb5m','reel'),
-         ('DVcGwaxjemH','reel'),('DS7qBJEE5Lm','reel'),('DJ4-r_MyLBm','reel'),('DIoVLsjsEbJ','reel'),('DIoUu7rsoYa','reel'),('DfXrgeapAUo','p')]
+# Ranked most-liked first; upholstery work only (non-upholstery posts screened out). Format: code:p|r
+POSTS = [(l.split(':')[0], 'reel' if l.strip().endswith(':r') else 'p') for l in open(os.path.join(os.path.dirname(__file__), 'ucu_posts.txt')) if l.strip()]
+PER = 18
 # Intro video clips: drop .mp4 files in public/ucu/video/ and list them here (played in order, looping)
 INTRO = [f for f in sorted(os.listdir(os.path.join(OUT, 'video'))) if f.endswith('.mp4')] if os.path.isdir(os.path.join(OUT, 'video')) else []
 
@@ -132,18 +133,33 @@ if INTRO:
 home += '</body></html>'
 write('index.html', home)
 
-# ---------- portfolio ----------
-port = head('Portfolio · Unique Custom Upholstery · Tarpon Springs, FL', 'Recent custom marine and automotive upholstery, CNC quilting and embroidery from Unique Custom Upholstery in Tarpon Springs, Florida.', '/portfolio/') + nav('/portfolio/') + f'''
-<main><section class="phero">{quilt('pq', .6)}<div class="wrap"><p class="kicker">Portfolio</p><h1>Our work</h1><p>Seats, cushions, panels and quilting from our shop, shown straight from our Instagram, photos and videos alike.</p></div></section>
+# ---------- portfolio (18 per page, most popular first) ----------
+NPG = (len(POSTS) + PER - 1) // PER
+def purl(n): return '/portfolio/' if n == 1 else f'/portfolio/{n}/'
+def pager(n):
+    win = sorted({1, NPG, *range(max(1, n-2), min(NPG, n+2)+1)})
+    out, last = [], 0
+    for i in win:
+        if i - last > 1: out.append('<span class="gap">…</span>')
+        out.append(f'<a href="{purl(i)}"' + (' aria-current="page"' if i == n else '') + f'>{i}</a>'); last = i
+    prev = f'<a class="pn" href="{purl(n-1)}" rel="prev">← Newer favorites</a>' if n > 1 else '<span class="pn off">← Prev</span>'
+    nxt = f'<a class="pn" href="{purl(n+1)}" rel="next">More work →</a>' if n < NPG else '<span class="pn off">Next →</span>'
+    return f'<nav class="pager" aria-label="Portfolio pages">{prev}<div class="nums">{"".join(out)}</div>{nxt}</nav>'
+for n in range(1, NPG+1):
+    chunk = POSTS[(n-1)*PER:n*PER]
+    t = 'Portfolio' + ('' if n == 1 else f' · Page {n}')
+    port = head(f'{t} · Unique Custom Upholstery · Tarpon Springs, FL', 'Custom marine and automotive upholstery, CNC quilting and embroidery from Unique Custom Upholstery in Tarpon Springs, Florida.' + ('' if n == 1 else f' Page {n} of {NPG}.'), purl(n)) + nav('/portfolio/') + f'''
+<main><section class="phero">{quilt('pq', .6)}<div class="wrap"><p class="kicker">Portfolio{'' if n == 1 else f' · Page {n} of {NPG}'}</p><h1>{'Our work' if n == 1 else 'More of our work'}</h1><p>{'Our most popular projects first: seats, cushions, panels and quilting, straight from our Instagram.' if n == 1 else 'Seats, cushions, panels and quilting from our shop, straight from our Instagram.'}</p></div></section>
 <section class="ivory"><div class="wrap">
   <div class="tabs" role="group" aria-label="Show"><button aria-pressed="true" data-f="all">All</button><button aria-pressed="false" data-f="p">Photos</button><button aria-pressed="false" data-f="reel">Videos</button></div>
-  <div class="grid3" id="pf">{''.join(embed(c,k) for c,k in POSTS)}</div>
-  <p style="text-align:center;margin-top:60px"><a class="btn btn-dark" href="{IG}" rel="noopener">More on Instagram · @uniquecustomupholstery</a></p>
+  <div class="grid3" id="pf">{''.join(embed(c,k) for c,k in chunk)}</div>
+  {pager(n)}
+  <p style="text-align:center;margin-top:40px"><a class="btn btn-dark" href="{IG}" rel="noopener">Follow on Instagram · @uniquecustomupholstery</a></p>
 </div></section>
 <section class="cta"><div class="wrap"><p class="kicker">Like what you see?</p><h2>Get pricing <i>for your project.</i></h2><p>Send a photo and a few details and we'll get back to you.</p><div class="ctas"><a class="btn btn-gold" href="/contact/">Request pricing</a><a class="btn btn-line" href="tel:{TEL}">Call {PHONE}</a></div></div></section></main>''' + FOOT + EMBED_JS + '''
 <script>document.querySelectorAll('.tabs button').forEach(b=>b.onclick=()=>{document.querySelectorAll('.tabs button').forEach(x=>x.setAttribute('aria-pressed',x===b));const f=b.dataset.f;
 document.querySelectorAll('#pf>*').forEach(el=>{const k=el.dataset.kind||((el.getAttribute('src')||el.getAttribute('data-instgrm-permalink')||'').includes('/reel/')?'reel':'p');el.style.display=(f==='all'||k===f)?'':'none'})});</script></body></html>'''
-write('portfolio/index.html', port)
+    write(('portfolio/index.html' if n == 1 else f'portfolio/{n}/index.html'), port)
 
 # ---------- contact / pricing ----------
 contact = head('Pricing & Contact · Unique Custom Upholstery · 727-916-1620', 'Request pricing for custom marine or automotive upholstery, CNC quilting or embroidery. Call or text Unique Custom Upholstery at 727-916-1620.', '/contact/') + nav('/contact/') + f'''
@@ -174,7 +190,7 @@ const m=document.getElementById('msg');m.textContent=t;m.style.display='block';
 const sep=/iPhone|iPad|Mac/.test(navigator.userAgent)?'&':'?';location.href='sms:{TEL}'+sep+'body='+encodeURIComponent(t)}});</script></body></html>'''
 write('contact/index.html', contact)
 
-write('sitemap.xml', '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">' + ''.join(f'<url><loc>{SITE}{p}</loc></url>' for p in ['/', '/portfolio/', '/contact/']) + '</urlset>\n')
+write('sitemap.xml', '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">' + ''.join(f'<url><loc>{SITE}{p}</loc></url>' for p in ['/', *[purl(i) for i in range(1, NPG+1)], '/contact/']) + '</urlset>\n')
 nf = head('Page not found · Unique Custom Upholstery', 'Page not found.', '/404') + nav('') + f'<main><section class="phero" style="min-height:70vh">{quilt("nq",.6)}<div class="wrap"><p class="kicker">404</p><h1>Page not found</h1><p><a class="btn btn-gold" href="/" style="margin-top:20px">Back home</a></p></div></section></main>' + FOOT + '</body></html>'
 write('404.html', nf)
 print('built', 'intro clips:', INTRO)

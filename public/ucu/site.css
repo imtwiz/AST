@@ -110,3 +110,12 @@ footer a:hover{color:#fff}
 footer .legal{grid-column:1/-1;border-top:1px solid rgba(255,255,255,.08);padding-top:24px;margin-top:20px;display:flex;justify-content:space-between;flex-wrap:wrap;gap:10px}
 @media (max-width:1000px){.split{grid-template-columns:1fr;gap:50px}.svc{grid-template-columns:1fr}.grid3{grid-template-columns:1fr 1fr}.steps,.stats{grid-template-columns:1fr 1fr}.menu a:not(.ph){display:none}footer .wrap{grid-template-columns:1fr}}
 @media (max-width:640px){section{padding:90px 0}.grid3,.form{grid-template-columns:1fr}.steps,.stats{grid-template-columns:1fr}.brand b{font-size:19px}.menu .ph{padding:9px 12px;font-size:11px}.side{padding:34px 26px}}
+.pager{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;margin-top:56px;padding-top:28px;border-top:1px solid rgba(10,20,30,.12);font-family:Manrope,sans-serif}
+.pager .nums{display:flex;gap:6px;flex-wrap:wrap;justify-content:center}
+.pager .nums a,.pager .gap{min-width:40px;height:40px;display:inline-flex;align-items:center;justify-content:center;border:1px solid rgba(10,20,30,.18);color:#0a141e;text-decoration:none;font-size:14px}
+.pager .gap{border:0}
+.pager .nums a[aria-current]{background:#0a141e;color:#c9a96e;border-color:#0a141e}
+.pager .nums a:hover{border-color:#c9a96e}
+.pager .pn{color:#0a141e;text-decoration:none;font-weight:600;letter-spacing:.04em;font-size:14px}
+.pager .pn:hover{color:#8a6d3b}.pager .off{opacity:.35}
+@media(max-width:640px){.pager{justify-content:center}.pager .pn{order:2}}
