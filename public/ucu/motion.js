@@ -122,13 +122,14 @@ function sewPage() {
     const hero = R(main.firstElementChild), last = R(main.lastElementChild);
     if (!small && q('.sw') && W > 1000) {
       add(hero, 1.05, .10); add(hero, .83, .20); add(hero, .70, .36); add(hero, .86, .56); add(hero, .74, .76, 1); add(hero, .62, .90, 1); 
-      const cr = q('.craft'), sv = q('.craft .svc'), wk = q('.work'), gr = q('.work .reels'), sw = q('.cnc .sw'), hw = q('.how'), st = q('.how .steps');
+      const cr = q('.craft'), sv = q('.craft .svc'), wk = q('.work'), gr = q('.work .reels'), sw = q('.cnc .sw'), vo = q('.voices'), hw = q('.how'), st = q('.how .steps');
       add(cr, .48, .07); add(cr, .515, .24); add(cr, .47, .50, 1);
       K.push({ x: sv.x - 40, y: sv.y + sv.h - 44, hole: 1, front: 1 }, { x: sv.x + sv.w * .17, y: sv.y + sv.h - 14 }, { x: sv.x + sv.w * .40, y: sv.y + sv.h + 50, hole: 1 });
       K.push({ x: W * .62, y: wk.y + 46, hole: 1 }, { x: W * .93, y: wk.y + wk.h * .14 }, { x: gr.x + gr.w + 40, y: gr.y + 40, hole: 1 });
       K.push({ x: gr.x + gr.w + 34, y: gr.y + gr.h * .36, hole: 1 }, { x: gr.x + gr.w * .66, y: gr.y + gr.h * .62 }, { x: gr.x - 30, y: gr.y + gr.h * .90, hole: 1 });
       K.push({ x: sw.x + sw.w * .28, y: sw.y - 34, hole: 1, front: 1 }, { x: sw.x + sw.w * .62, y: sw.y + sw.h * .20 }, { x: sw.x + sw.w * .50, y: sw.y + sw.h * .5, hole: 1 });
       K.push({ x: sw.x + sw.w * .40, y: sw.y + sw.h * .66, hole: 1, front: 1 }, { x: sw.x + sw.w * .62, y: sw.y + sw.h * .88 }, { x: sw.x + sw.w + 38, y: sw.y + sw.h + 34, hole: 1 });
+      K.push({ x: W * .86, y: vo.y + 44, hole: 1 }, { x: W * .955, y: vo.y + vo.h * .42 }, { x: W * .93, y: vo.y + vo.h * .74, hole: 1 });
       K.push({ x: W * .70, y: hw.y + 46, hole: 1 }, { x: W * .86, y: hw.y + hw.h * .26 }, { x: W * .74, y: st.y - 22, hole: 1 });
       K.push({ x: W * .42, y: st.y + st.h + 34, hole: 1 });
     } else {
@@ -138,9 +139,13 @@ function sewPage() {
       for (let i = 0; i < n; i++) { const y = yA + (yB - yA) * i / n, sd = i % 2 ? 1 : -1; K.push({ x: W * (.5 + sd * (small ? .462 : .43)), y, hole: 1 }); if (i % 2 === 0) continue; K.push({ x: W * (.5 + sd * .47), y: y + step * .3, hole: 1 }, { x: W * (.5 + sd * .30), y: y + step * .62 }); }
       if (K.filter(p => p.hole).length % 2) K.push({ x: W * .3, y: yB, hole: 1 });
     }
+    if (main.querySelector('form')) { // contact page: stay in the margin, clear of the form
+      K.length = 3; add(hero, .93, .84, 1); add(last, .955, .10, 1); add(last, .978, .34); add(last, .958, .62);
+    } else {
     // finish: the thread rises beside the phone number
     add(last, small ? .16 : .20, .20, 1); const over = K.filter(p => p.hole).length % 2 === 0; if (!over) add(last, small ? .10 : .16, .30, 1);
     add(last, small ? .06 : .14, .48); add(last, small ? .30 : .30, .80); add(last, small ? .70 : .72, .90); add(last, .90, .62);
+    }
     // keep y moving down the page until the final flourish
     for (let i = 1; i < K.length - 1; i++) if (K[i].y < K[i - 1].y + 12) K[i].y = K[i - 1].y + 12;
     path = makePath(K);

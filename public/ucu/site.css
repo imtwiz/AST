@@ -177,3 +177,24 @@ main .wrap,footer .wrap{position:relative;z-index:2}
 .hero::after{background:linear-gradient(180deg,rgba(10,20,30,.5) 0%,rgba(10,20,30,.1) 30%,rgba(10,20,30,.88) 85%)}}
 @media (prefers-reduced-motion:reduce){.hero .film{animation:none}.sw video{transition:none}}
 @media (min-width:1001px) and (max-height:860px){.hero h1{font-size:clamp(54px,min(8.4vw,13.4vh),128px)}.hero .in{padding-bottom:8vh}.hero p{margin:18px 0 28px}}
+/* reviews */
+.voices{background:radial-gradient(80% 60% at 20% 0%,#15293a 0%,#0a141e 62%)}
+.stars{color:var(--gold2);letter-spacing:.18em;font-size:15px;line-height:1}
+.score{display:flex;align-items:center;gap:24px;justify-self:end}
+.score>b{font:500 92px/1 "Cormorant Garamond",serif;color:var(--gold2)}
+.score div{display:grid;gap:10px}.score .stars{font-size:22px}
+.score div>span:last-child{font-size:13px;color:#9fabb6}
+.voices .lede{max-width:none}
+.rvs{display:grid;grid-template-columns:repeat(3,1fr);gap:22px;margin-top:54px}
+.rv{background:#0f1e2b;border:1px solid rgba(226,201,154,.2);padding:36px 32px 28px;display:flex;flex-direction:column;gap:20px}
+.rv blockquote{font:500 27px/1.24 "Cormorant Garamond",serif;flex:1}
+.rv figcaption{display:grid;grid-template-columns:1fr auto;gap:2px 14px;align-items:center;border-top:1px solid rgba(255,255,255,.1);padding-top:18px;font-size:14px}
+.rv figcaption b{font-weight:600}.rv figcaption span{grid-row:2;color:#9fabb6;font-size:13px}
+.rv figcaption a{grid-row:1/3;grid-column:2;color:var(--gold2);font-size:13px;text-underline-offset:5px;padding:8px 0}
+.rvc{display:flex;gap:14px;flex-wrap:wrap;margin-top:44px}
+/* language */
+.menu a.lang{color:var(--gold2);opacity:1;letter-spacing:.08em;text-transform:none;font-size:14px}
+@media (max-width:1240px) and (min-width:1001px){.menu{gap:20px}.menu a{letter-spacing:.1em}}
+@media (max-width:1000px){.menu a.lang{display:block}.menu{gap:16px}.rvs{grid-template-columns:1fr 1fr}.score{justify-self:start}}
+@media (max-width:640px){.rvs{grid-template-columns:1fr}.rv{padding:28px 24px 22px}.top .brand .mk{width:32px;height:32px}.top .brand b{font-size:17px}.score>b{font-size:72px}}
+@media (max-width:640px){.top .wrap{padding:0 18px;gap:10px}.top .brand{gap:9px}.top .brand .mk{width:28px;height:28px;flex:none}.top .brand b{font-size:16px;line-height:1.1;min-width:122px}.menu{gap:12px}.menu .ph{padding:10px 9px;letter-spacing:.03em;font-size:12px}.menu a.lang{font-size:13px;letter-spacing:0;padding:10px 0}}

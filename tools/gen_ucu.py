@@ -1,5 +1,7 @@
 """Builds the Unique Custom Upholstery site (public/ucu) — uniquecustomupholstery.net."""
-import os, json
+import os, json, re, sys
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import ucu_es
 OUT = os.path.join(os.path.dirname(__file__), '..', 'public', 'ucu')
 SITE = 'https://uniquecustomupholstery.net'
 PHONE, TEL = '727-916-1620', '+17279161620'
@@ -34,31 +36,41 @@ def quilt(id_, opacity=1):
 
 def head(title, desc, path, extra=''):
     return f'''<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>{title}</title><meta name="description" content="{desc}"><link rel="canonical" href="{SITE}{path}">
+<title>{title}</title><meta name="description" content="{desc}"><link rel="canonical" href="{SITE}{path}">%%ALT%%
 <meta property="og:title" content="{title}"><meta property="og:description" content="{desc}"><meta property="og:type" content="website"><meta property="og:url" content="{SITE}{path}">
-{FONTS}<link rel="stylesheet" href="/site.css?v=2"><link rel="icon" href="{ICON}">
+{FONTS}<link rel="stylesheet" href="/site.css?v=3"><link rel="icon" href="{ICON}">
 <script type="application/ld+json">{json.dumps(LD)}</script>{extra}</head><body>'''
 
 def nav(cur):
     items = [('/', 'Home'), ('/portfolio/', 'Portfolio'), ('/contact/', 'Pricing & contact')]
     links = ''.join(f'<a href="{h}"{" aria-current=page" if h == cur else ""}>{t}</a>' for h, t in items)
     return f'''<header class="top" id="top"><div class="wrap"><a class="brand" href="/">{MARK}<span><b>Unique Custom Upholstery</b><small>Marine · Automotive · Tarpon Springs</small></span></a>
-<nav class="menu" aria-label="Main">{links}<a class="ph" href="tel:{TEL}">{PHONE}</a></nav></div></header>'''
+<nav class="menu" aria-label="Main">{links}%%LANG%%<a class="ph" href="tel:{TEL}">{PHONE}</a></nav></div></header>'''
 
 FOOT = f'''<footer><div class="wrap"><div><a class="brand" href="/" style="margin-bottom:18px">{MARK}<span><b>Unique Custom Upholstery</b><small>Tarpon Springs, Florida</small></span></a>
 <p style="max-width:40ch;margin-top:18px">Custom marine upholstery, automotive interiors, CNC sewing, quilting and embroidery.</p></div>
 <div><h4>Visit</h4><a href="/portfolio/">Portfolio</a><a href="/contact/">Pricing & contact</a><a href="{IG}" rel="noopener">Instagram</a></div>
 <div><h4>Call or text</h4><a href="tel:{TEL}">{PHONE}</a><span>Tarpon Springs, FL 34689</span></div>
 <div class="legal"><span>© <span class="yr">2026</span> Unique Custom Upholstery</span><span>uniquecustomupholstery.net</span></div></div></footer>
-<script>document.querySelectorAll('.yr').forEach(e=>e.textContent=new Date().getFullYear());const t=document.getElementById('top');const f=()=>t.classList.toggle('solid',scrollY>40);addEventListener('scroll',f,{{passive:true}});f();</script><script defer src="/motion.js?v=1"></script>'''
+<script>document.querySelectorAll('.yr').forEach(e=>e.textContent=new Date().getFullYear());const t=document.getElementById('top');const f=()=>t.classList.toggle('solid',scrollY>40);addEventListener('scroll',f,{{passive:true}});f();</script><script defer src="/motion.js?v=2"></script>'''
 
 def embed(code, kind):
     u = f'https://www.instagram.com/{kind}/{code}/'
     return f'<blockquote class="instagram-media" data-kind="{kind}" data-instgrm-permalink="{u}" data-instgrm-version="14"><a class="ph-card" href="{u}" rel="noopener">View on Instagram</a></blockquote>'
 EMBED_JS = '<script async src="https://www.instagram.com/embed.js"></script>'
 
-def write(rel, html):
+def save(rel, html):
     p = os.path.join(OUT, rel); os.makedirs(os.path.dirname(p), exist_ok=True); open(p, 'w').write(html)
+def write(rel, html):
+    """Writes the English page and, for real pages, its Spanish twin under /es/."""
+    if not rel.endswith('index.html'):
+        return save(rel, html.replace('%%ALT%%', '').replace('%%LANG%%', '<a class="lang" href="/es/" hreflang="es" lang="es">Español</a>'))
+    path = '/' + rel[:-10]
+    alt = f'<link rel="alternate" hreflang="en" href="{SITE}{path}"><link rel="alternate" hreflang="es" href="{SITE}/es{path}"><link rel="alternate" hreflang="x-default" href="{SITE}{path}">'
+    save(rel, html.replace('%%ALT%%', alt).replace('%%LANG%%', f'<a class="lang" href="/es{path}" hreflang="es" lang="es">Español</a>'))
+    es = ucu_es.page(html.replace('%%ALT%%', '').replace('%%LANG%%', '<a class="lang" data-en>English</a>'))
+    es = es.replace(f'<link rel="canonical" href="{SITE}{path}">', f'<link rel="canonical" href="{SITE}/es{path}">' + alt).replace(f'property="og:url" content="{SITE}{path}"', f'property="og:url" content="{SITE}/es{path}"')
+    save('es/' + rel, es.replace('<a class="lang" data-en>', f'<a class="lang" href="{path}" hreflang="en" lang="en">'))
 
 # ---------- home ----------
 vid = ''
@@ -74,6 +86,20 @@ def clip(f):
     j = f[:-4] + '.jpg'; po = f' poster="/work/{j}"' if os.path.exists(os.path.join(OUT, 'work', j)) else ''
     return f'<div class="reel"><video data-film="/work/{f}"{po} muted loop playsinline preload="none" aria-label="Recent work from the shop"></video></div>'
 reels = ''.join(map(clip, CLIPS)) if CLIPS else ''.join(f'<div class="reel">{embed(c, k)}</div>' for c, k in REELS)
+# Real Google reviews, short excerpts copied word for word (checked 2026-12-22). Links go to the reviewer's own post where Google gives one,
+# otherwise to the page showing it. Leave out reviews by family.
+PLACE = 'ChIJJYVC1JuNwogRQGSNn-wdv8s'
+G_ALL = 'https://www.google.com/maps/place/Unique+Custom+Upholstery/@28.1671585,-82.7666868,17z/data=!4m8!3m7!1s0x88c28d9bd4428525:0xcbbf1dec9f8d6440!8m2!3d28.1671585!4d-82.7666868!9m1!1b1!16s%2Fg%2F11s5zgm21s'
+BOATWORK = 'https://boatwork.co/pro/unique-custom-upholstery/'
+def gpost(uid): return f'https://www.google.com/maps/contrib/{uid}/place/{PLACE}/'
+REVIEWS = [('Dustin T.', '“Excellent service and the best custom interior hands down.”', gpost('106616229601731089645'), 'Read on Google'),
+           ('Alexandra S.', '“It came out 10 times better than I could’ve imagined.”', BOATWORK + '#reviews', 'Read on Boatwork'),
+           ('Cj P.', '“If you want it done perfectly, come see Fernando. Great prices and perfect work.”', gpost('104145734121375503865'), 'Read on Google'),
+           ('Chris B.', '“Fernando is a true professional! He guided me through the process…”', G_ALL, 'Read on Google'),
+           ('Hector G.', '“…help to select the perfect color and design for my boat.”', G_ALL, 'Read on Google'),
+           ('Brice A.', '“…marine upholstery that I thought was too far gone everything came out phenomenal…”', BOATWORK + '#reviews', 'Read on Boatwork')]
+STARS = '<span class="stars" role="img" aria-label="Rated 5 out of 5">★★★★★</span>'
+voices = ''.join(f'<figure class="rv">{STARS}<blockquote>{q}</blockquote><figcaption><b>{n}</b><span>Google review</span><a href="{u}" target="_blank" rel="noopener">{l}</a></figcaption></figure>' for n, q, u, l in REVIEWS)
 OPEN_HEAD = """<script>try{if(!matchMedia('(prefers-reduced-motion: reduce)').matches&&!sessionStorage.getItem('ucuIntro')&&!location.hash){document.documentElement.classList.add('intro');setTimeout(function(){document.documentElement.classList.remove('intro')},7000)}}catch(e){}</script>"""
 OPENING = '<div id="opening" aria-hidden="true"><div class="half a"><div class="t"><span>Unique</span></div></div><div class="half b"><div class="t"><span>Custom Upholstery</span></div><div class="p">Tarpon Springs · Florida</div></div><canvas></canvas><button type="button" tabindex="-1">Skip</button></div>'
 home = head('Unique Custom Upholstery · Luxury Marine Upholstery · Tarpon Springs, FL',
@@ -121,6 +147,16 @@ home = head('Unique Custom Upholstery · Luxury Marine Upholstery · Tarpon Spri
       <p class="lede">Our large-format CNC template machine sews panels up to 59 × 39 inches, so every stitch is the same length and every line lands where it should, from the first panel to the last. We also sew for other upholstery shops and makers.</p>
       <div class="stats"><div><b>59 × 39″</b><span>Panel size</span></div><div><b>CNC</b><span>Precision stitching</span></div><div><b>Marine</b><span>Grade materials</span></div><div><b>Custom</b><span>Every pattern</span></div></div>
     </div>
+  </div>
+</section>
+
+<section class="dark voices" id="reviews">
+  <div class="wrap">
+    <div class="split"><div><p class="kicker">Reviews</p><h2 style="margin-top:16px">What customers <i>say about the work.</i></h2></div>
+      <div class="score"><b>5.0</b><div>{STARS}<span>13 reviews on Google, December 2026</span></div></div></div>
+    <p class="lede">Every one of our Google reviews is five stars. Here are a few of them in the customers’ own words.</p>
+    <div class="rvs">{voices}</div>
+    <div class="ctas rvc"><a class="btn btn-gold" href="{G_ALL}" target="_blank" rel="noopener">Read all Google reviews</a><a class="btn btn-line" href="{BOATWORK}" target="_blank" rel="noopener">See us on Boatwork</a></div>
   </div>
 </section>
 
@@ -201,7 +237,8 @@ const m=document.getElementById('msg');m.textContent=t;m.style.display='block';
 const sep=/iPhone|iPad|Mac/.test(navigator.userAgent)?'&':'?';location.href='sms:{TEL}'+sep+'body='+encodeURIComponent(t)}});</script></body></html>'''
 write('contact/index.html', contact)
 
-write('sitemap.xml', '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">' + ''.join(f'<url><loc>{SITE}{p}</loc></url>' for p in ['/', *[purl(i) for i in range(1, NPG+1)], '/contact/']) + '</urlset>\n')
+write('sitemap.xml', '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">' + ''.join(f'<url><loc>{SITE}{p}</loc></url>' for q in ['/', *[purl(i) for i in range(1, NPG+1)], '/contact/'] for p in (q, '/es' + q)) + '</urlset>\n')
 nf = head('Page not found · Unique Custom Upholstery', 'Page not found.', '/404') + nav('') + f'<main><section class="phero" style="min-height:70vh">{quilt("nq",.6)}<div class="wrap"><p class="kicker">404</p><h1>Page not found</h1><p><a class="btn btn-gold" href="/" style="margin-top:20px">Back home</a></p></div></section></main>' + FOOT + '</body></html>'
 write('404.html', nf)
 print('built', 'intro clips:', INTRO)
+if ucu_es.missing: sys.exit('No Spanish for:\n' + '\n'.join(sorted(ucu_es.missing)))
