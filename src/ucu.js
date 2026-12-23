@@ -17,7 +17,18 @@ export async function ucuRoute(request, env, url) {
   const u = new URL(url); u.pathname = DIR + url.pathname;
   let res = await env.ASSETS.fetch(new Request(u, request));
   if (res.status === 404) { const n = new URL(url); n.pathname = DIR + '/404.html'; const r = await env.ASSETS.fetch(n); res = new Response(r.body, { status: 404, headers: r.headers }) }
+  // iPhones only play video from servers that answer byte-range requests.
+  const range = /\.mp4$/.test(url.pathname) && res.status === 200 && /^bytes=(\d*)-(\d*)$/.exec(request.headers.get('Range') || '');
+  if (range && (range[1] || range[2])) {
+    const buf = await res.arrayBuffer(), n = buf.byteLength;
+    const a = range[1] ? +range[1] : Math.max(0, n - +range[2]), b = range[1] && range[2] ? Math.min(+range[2], n - 1) : n - 1;
+    const h = new Headers(res.headers); h.set('Accept-Ranges', 'bytes'); h.set('Cache-Control', 'public, max-age=86400');
+    if (a >= n || a > b) { h.set('Content-Range', `bytes */${n}`); return new Response(null, { status: 416, headers: h }); }
+    h.set('Content-Range', `bytes ${a}-${b}/${n}`); h.set('Content-Length', String(b - a + 1));
+    return new Response(request.method === 'HEAD' ? null : buf.slice(a, b + 1), { status: 206, headers: h });
+  }
   const out = new Response(res.body, res);
+  if (/\.mp4$/.test(url.pathname) && res.status === 200) out.headers.set('Accept-Ranges', 'bytes');
   const loc = out.headers.get('Location');
   if (loc && loc.startsWith(DIR)) out.headers.set('Location', loc.slice(DIR.length) || '/');
   return out;

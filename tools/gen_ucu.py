@@ -11,6 +11,10 @@ PER = 18
 # Intro video clips: drop .mp4 files in public/ucu/video/ and list them here (played in order, looping)
 INTRO = [f for f in sorted(os.listdir(os.path.join(OUT, 'video'))) if f.endswith('.mp4')] if os.path.isdir(os.path.join(OUT, 'video')) else []
 
+# Real job clips for the front page: drop .mp4 files (vertical, under ~20 MB) in public/ucu/work/ and rebuild; the first three
+# replace the Instagram embeds with autoplaying video. A same-named .jpg is used as the poster.
+CLIPS = [f for f in sorted(os.listdir(os.path.join(OUT, 'work'))) if f.endswith('.mp4')][:3] if os.path.isdir(os.path.join(OUT, 'work')) else []
+
 FONTS = '<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500&family=Manrope:wght@400;500;600&display=swap" rel="stylesheet">'
 ICON = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%230a141e'/%3E%3Cpath d='M16 4 28 16 16 28 4 16Z' fill='none' stroke='%23c9a96e' stroke-width='1.6' stroke-dasharray='2.6 2'/%3E%3C/svg%3E"
 LD = {"@context":"https://schema.org","@type":"LocalBusiness","@id":SITE+"/#biz","name":"Unique Custom Upholstery","url":SITE+"/","telephone":"+1-727-916-1620",
@@ -32,7 +36,7 @@ def head(title, desc, path, extra=''):
     return f'''<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{title}</title><meta name="description" content="{desc}"><link rel="canonical" href="{SITE}{path}">
 <meta property="og:title" content="{title}"><meta property="og:description" content="{desc}"><meta property="og:type" content="website"><meta property="og:url" content="{SITE}{path}">
-{FONTS}<link rel="stylesheet" href="/site.css?v=1"><link rel="icon" href="{ICON}">
+{FONTS}<link rel="stylesheet" href="/site.css?v=2"><link rel="icon" href="{ICON}">
 <script type="application/ld+json">{json.dumps(LD)}</script>{extra}</head><body>'''
 
 def nav(cur):
@@ -46,7 +50,7 @@ FOOT = f'''<footer><div class="wrap"><div><a class="brand" href="/" style="margi
 <div><h4>Visit</h4><a href="/portfolio/">Portfolio</a><a href="/contact/">Pricing & contact</a><a href="{IG}" rel="noopener">Instagram</a></div>
 <div><h4>Call or text</h4><a href="tel:{TEL}">{PHONE}</a><span>Tarpon Springs, FL 34689</span></div>
 <div class="legal"><span>© <span class="yr">2026</span> Unique Custom Upholstery</span><span>uniquecustomupholstery.net</span></div></div></footer>
-<script>document.querySelectorAll('.yr').forEach(e=>e.textContent=new Date().getFullYear());const t=document.getElementById('top');const f=()=>t.classList.toggle('solid',scrollY>40);addEventListener('scroll',f,{{passive:true}});f();</script>'''
+<script>document.querySelectorAll('.yr').forEach(e=>e.textContent=new Date().getFullYear());const t=document.getElementById('top');const f=()=>t.classList.toggle('solid',scrollY>40);addEventListener('scroll',f,{{passive:true}});f();</script><script defer src="/motion.js?v=1"></script>'''
 
 def embed(code, kind):
     u = f'https://www.instagram.com/{kind}/{code}/'
@@ -60,16 +64,23 @@ def write(rel, html):
 vid = ''
 if INTRO:
     vid = f'<video id="intro" muted playsinline autoplay preload="auto" poster="" aria-hidden="true"><source src="/video/{INTRO[0]}" type="video/mp4"></video>'
-SW = [('Diamond','#efe7da','#9c7a45','<path d="M0 0 40 40M40 0 0 40" stroke="{c}" stroke-width="1.4" stroke-dasharray="4 3"/>',40,40),
-      ('Honeycomb','#132636','#c9a96e','<path d="M0 15 9 0h17l9 15-9 15H9Z M35 15h17" fill="none" stroke="{c}" stroke-width="1.4" stroke-dasharray="4 3"/>',52,30),
-      ('Channel','#e9e1d2','#9c7a45','<path d="M0 17h200" stroke="{c}" stroke-width="1.4" stroke-dasharray="5 4"/>',200,34),
-      ('Double diamond','#0a141e','#e2c99a','<path d="M25 3 47 25 25 47 3 25Z M25 13 37 25 25 37 13 25Z" fill="none" stroke="{c}" stroke-width="1.3" stroke-dasharray="4 3"/>',50,50)]
-sw = ''.join(f'<figure><svg viewBox="0 0 200 200"><defs><pattern id="s{i}" width="{w}" height="{h}" patternUnits="userSpaceOnUse"><rect width="{w}" height="{h}" fill="{bg}"/>{d.format(c=c)}</pattern></defs><rect width="200" height="200" fill="url(#s{i})"/></svg><figcaption style="color:{"#fff" if bg in ("#132636","#0a141e") else "#0a141e"}">{n}</figcaption></figure>' for i,(n,bg,c,d,w,h) in enumerate(SW))
+# Stitch-pattern films are rendered samples (tools/ucu_film/leather.c), not photos of customer jobs.
+def film(name, small='', cls=''):
+    return f'<video data-film="/film/{name}.mp4"' + (f' data-small="/film/{small}.mp4"' if small else '') + (f' class="{cls}"' if cls else '') + f' poster="/film/{name}.jpg" muted loop playsinline preload="none" aria-hidden="true" tabindex="-1"></video>'
+SW = [('Diamond', 'diamond'), ('Honeycomb', 'honeycomb'), ('Channel', 'channel'), ('Double diamond', 'double-diamond')]
+sw = ''.join(f'<figure>{film(f)}<figcaption>{n}</figcaption></figure>' for n, f in SW)
+REELS = [p for p in POSTS if p[1] == 'reel'][:3]
+def clip(f):
+    j = f[:-4] + '.jpg'; po = f' poster="/work/{j}"' if os.path.exists(os.path.join(OUT, 'work', j)) else ''
+    return f'<div class="reel"><video data-film="/work/{f}"{po} muted loop playsinline preload="none" aria-label="Recent work from the shop"></video></div>'
+reels = ''.join(map(clip, CLIPS)) if CLIPS else ''.join(f'<div class="reel">{embed(c, k)}</div>' for c, k in REELS)
+OPEN_HEAD = """<script>try{if(!matchMedia('(prefers-reduced-motion: reduce)').matches&&!sessionStorage.getItem('ucuIntro')&&!location.hash){document.documentElement.classList.add('intro');setTimeout(function(){document.documentElement.classList.remove('intro')},7000)}}catch(e){}</script>"""
+OPENING = '<div id="opening" aria-hidden="true"><div class="half a"><div class="t"><span>Unique</span></div></div><div class="half b"><div class="t"><span>Custom Upholstery</span></div><div class="p">Tarpon Springs · Florida</div></div><canvas></canvas><button type="button" tabindex="-1">Skip</button></div>'
 home = head('Unique Custom Upholstery · Luxury Marine Upholstery · Tarpon Springs, FL',
-  'Luxury custom marine upholstery, automotive interiors, CNC quilting and embroidery in Tarpon Springs, Florida. Call or text 727-916-1620 for pricing.', '/') + nav('/') + f'''
+  'Luxury custom marine upholstery, automotive interiors, CNC quilting and embroidery in Tarpon Springs, Florida. Call or text 727-916-1620 for pricing.', '/', OPEN_HEAD) + OPENING + nav('/') + f'''
 <main>
 <section class="hero" aria-label="Unique Custom Upholstery">
-  {quilt('hq')}
+  {'' if INTRO else film('hero', 'hero-m', 'film')}
   {vid}
   <div class="in"><div class="wrap">
     <p class="kicker">Tarpon Springs · Florida</p>
@@ -80,7 +91,7 @@ home = head('Unique Custom Upholstery · Luxury Marine Upholstery · Tarpon Spri
   <span class="scroll">Scroll</span>
 </section>
 
-<section>
+<section class="craft">
   <div class="wrap">
     <div class="split">
       <div><p class="kicker">The craft</p><h2 style="margin-top:16px">Comfort you can see. <i>Quality you can feel.</i></h2></div>
@@ -95,7 +106,15 @@ home = head('Unique Custom Upholstery · Luxury Marine Upholstery · Tarpon Spri
   </div>
 </section>
 
-<section class="dark">
+<section class="dark work">
+  <div class="wrap">
+    <div class="split"><div><p class="kicker">Our best work</p><h2 style="margin-top:16px">Fresh from <i>the shop.</i></h2></div>
+      <div><p class="lede">Our most-liked videos, straight from our Instagram.</p><div class="rule"></div><a class="btn btn-line" href="/portfolio/">Full portfolio</a></div></div>
+    <div class="reels">{reels}</div>
+  </div>
+</section>
+
+<section class="ivory cnc">
   <div class="wrap split">
     <div class="sw" aria-hidden="true">{sw}</div>
     <div><p class="kicker">CNC sewing service</p><h2 style="margin-top:16px">Perfect quilting, <i>panel after panel.</i></h2>
@@ -105,15 +124,7 @@ home = head('Unique Custom Upholstery · Luxury Marine Upholstery · Tarpon Spri
   </div>
 </section>
 
-<section class="ivory">
-  <div class="wrap">
-    <div class="split"><div><p class="kicker">Portfolio</p><h2 style="margin-top:16px">Fresh from <i>the shop.</i></h2></div>
-      <div><p class="lede">A few recent projects, straight from our Instagram.</p><div class="rule"></div><a class="btn btn-dark" href="/portfolio/">Full portfolio</a></div></div>
-    <div class="grid3">{''.join(embed(c,k) for c,k in [POSTS[0],POSTS[1],POSTS[2]])}</div>
-  </div>
-</section>
-
-<section>
+<section class="how">
   <div class="wrap"><p class="kicker">How it works</p><h2 style="margin-top:16px">From first photo <i>to final fit.</i></h2>
     <ol class="steps">
       <li><span class="n">I</span><b>Send a photo</b><span>Text us your seat or panel and what you'd like done.</span></li>
@@ -127,7 +138,7 @@ home = head('Unique Custom Upholstery · Luxury Marine Upholstery · Tarpon Spri
   <p>Every job is custom, so pricing starts with a quick photo and a few details.</p>
   <a class="big-phone" href="tel:{TEL}">{PHONE}</a>
   <div class="ctas" style="margin-top:34px"><a class="btn btn-gold" href="/contact/">Request pricing</a><a class="btn btn-line" href="sms:{TEL}">Text a photo</a></div></div></section>
-</main>''' + FOOT + EMBED_JS
+</main>''' + FOOT + ('' if CLIPS else EMBED_JS)
 if INTRO:
     home += '<script>(()=>{const v=document.getElementById("intro");if(!v)return;const L=' + json.dumps(['/video/'+f for f in INTRO]) + ';let i=0;v.addEventListener("playing",()=>v.classList.add("on"));v.addEventListener("ended",()=>{i=(i+1)%L.length;v.src=L[i];v.play().catch(()=>{})});v.addEventListener("error",()=>v.remove());if(matchMedia("(prefers-reduced-motion: reduce)").matches)v.removeAttribute("autoplay");if(L.length===1)v.loop=true;})()</script>'
 home += '</body></html>'
