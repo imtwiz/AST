@@ -142,7 +142,7 @@ def pager(n):
     for i in win:
         if i - last > 1: out.append('<span class="gap">…</span>')
         out.append(f'<a href="{purl(i)}"' + (' aria-current="page"' if i == n else '') + f'>{i}</a>'); last = i
-    prev = f'<a class="pn" href="{purl(n-1)}" rel="prev">← Newer favorites</a>' if n > 1 else '<span class="pn off">← Prev</span>'
+    prev = f'<a class="pn" href="{purl(n-1)}" rel="prev">← Previous</a>' if n > 1 else '<span class="pn off">← Prev</span>'
     nxt = f'<a class="pn" href="{purl(n+1)}" rel="next">More work →</a>' if n < NPG else '<span class="pn off">Next →</span>'
     return f'<nav class="pager" aria-label="Portfolio pages">{prev}<div class="nums">{"".join(out)}</div>{nxt}</nav>'
 for n in range(1, NPG+1):
